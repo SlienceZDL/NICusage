@@ -1,0 +1,28 @@
+{
+  "2x8": {
+    "ag": {
+      "TE-CCL": "/REPLACE/TE-CCL/2x8-ag.xml",
+      "SyCCL": "/REPLACE/SyCCL/2x8-ag.xml",
+      "VeriCCL": "auto"
+    },
+    "ar": {
+      "TE-CCL": "/REPLACE/TE-CCL/2x8-ar.xml",
+      "SyCCL": "/REPLACE/SyCCL/2x8-ar.xml",
+      "VeriCCL": "auto",
+      "VeriCCL-F2": null
+    }
+  },
+  "4x8": {
+    "ag": {
+      "TE-CCL": "/REPLACE/TE-CCL/4x8-ag.xml",
+      "SyCCL": "/REPLACE/SyCCL/4x8-ag.xml",
+      "VeriCCL": "auto"
+    },
+    "ar": {
+      "TE-CCL": "/REPLACE/TE-CCL/4x8-ar.xml",
+      "SyCCL": "/REPLACE/SyCCL/4x8-ar.xml",
+      "VeriCCL": "auto",
+      "VeriCCL-F2": null
+    }
+  }
+}

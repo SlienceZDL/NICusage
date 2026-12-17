@@ -1,0 +1,3 @@
+vendor/** linguist-vendored
+xml/**/*.xml linguist-generated
+xml/*.xml linguist-generated

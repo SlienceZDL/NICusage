@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+inputs.json
+private/
+results/
+.venv/
+build/
+*.log
+*.csv.tmp
+.ruff_cache/
+figures/
+inputs.*.local.json
