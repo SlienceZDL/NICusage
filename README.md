@@ -200,6 +200,7 @@ python3 nic/plot.py "$n" "$op" "$file" --out "results/${n}x8"
 
 ## 深入核查
 
+- [单向 NIC 利用率超过 100% 的排查与修复](diagnostics/nic-over-100/README.md)提供原始读数的只读回放、跨窗对照、物理端口核对和修复验收步骤。
 - [方法与验收](docs/method.md)说明数据边界、为什么使用 RDMA 计数器、200 Gb/s 分母、采样误差、代表样本和参考图对照。
 - [运行环境与排障](docs/operations.md)说明启动参数、依赖、逐次记录和恢复办法。
 - [合成与复现](synthesis/README.md)说明候选空间、离线建模、验证、修复、重建指令和目标机选优的区别。
