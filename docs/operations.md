@@ -71,7 +71,7 @@ readlink -f /mnt/agtest/msccl/build/lib/libnccl.so.2
 | 容器内启动 | `--allow-run-as-root --timeout 300`，`--prefix /usr/local/mpi`，工作目录为本次部署的 payload，SSH 端口 17997，使用已知主机密钥 |
 | MPI 控制通信 | `--mca pml ob1 --mca btl tcp,self,vader --mca osc ^ucx --mca btl_tcp_if_include bond0 --mca oob_tcp_if_include bond0` |
 | NCCL 数据通信 | `NCCL_SOCKET_IFNAME=bond0`、`NCCL_IB_DISABLE=0`、`NCCL_IB_GID_INDEX=3`、`NCCL_IB_HCA==mlx5_bond_1:1,mlx5_bond_2:1,mlx5_bond_3:1,mlx5_bond_4:1`。值开头的等号要求[精确匹配设备名](https://github.com/microsoft/msccl/blob/b23e9cd5dd63f82ee1c5aae7e0a2042079be903a/src/transport/net_ib.cc) |
-| 算法 | `-x NCCL_ALGO=RING` 或 `-x NCCL_ALGO=MSCCL,RING -x MSCCL_XML_FILES`。后者通过环境传入一条部署后的绝对路径。两组均设 `NCCL_PROTO=Simple` 和 `NCCL_BUFFSIZE=16777216` |
+| 算法 | `-x NCCL_ALGO=RING` 或 `-x NCCL_ALGO=MSCCL,RING -x MSCCL_XML_FILES`。后者通过环境传入一条部署后的绝对路径。两组均设 `NCCL_PROTO=Simple`。`-x NCCL_BUFFSIZE` 传递本轮的十进制字节数，见[逐 XML 配置](buffers.md) |
 | 动态库 | 仅对子进程设置私有 `LD_LIBRARY_PATH`，测试进程额外用 `LD_PRELOAD` 指明实验库。`CUDA_DEVICE_ORDER=PCI_BUS_ID` |
 | 测试 | `all_gather_perf` 或 `all_reduce_perf`，参数为 `-g 1 -d float -b 2G -e 2G -f 2 -w 10 -n 1 -c 1 -T 120`。AR 另设 `-o sum` |
 | 日志 | `NCCL_DEBUG=INFO`，`NCCL_DEBUG_SUBSYS=INIT,NET,GRAPH,TUNING,ENV`。以本次运行标识和 rank 分开写文件 |
@@ -82,14 +82,14 @@ readlink -f /mnt/agtest/msccl/build/lib/libnccl.so.2
 
 ```bash
 dir="$base/2x8"
-key=smoke-1-ag-NCCL-NCCL
+key=smoke-1-ag-NCCL-NCCL-b16777216
 ls -lt "$dir/runs/$key"
 cat "$dir/runs/$key"/*/launch.json
 tail -n 30 "$dir/runs/$key"/*/stderr.txt
 grep -E '^@@(T|N|Z|R) ' "$dir/runs/$key"/*/stdout.txt | head -45
 ```
 
-每个 `runs/<阶段>-<轮次>-<算子>-<方法>-<XML标识>/` 保存不同随机后缀的尝试。成功后同级写入 `accepted.json`，续跑核对其对应的部署与原始输出。采样成功后有 `200us.csv` 和 `counters.csv`。`before.json`、`after.json` 保存前后环境及错误计数。失败中止时部分文件可能尚未生成。
+每个 `runs/<阶段>-<轮次>-<算子>-<方法>-<XML标识>-b<缓冲区字节数>/` 保存不同随机后缀的尝试。成功后同级写入 `accepted.json`，续跑核对其对应的部署与原始输出。采样成功后有 `200us.csv` 和 `counters.csv`。`before.json`、`after.json` 保存前后环境及错误计数。失败中止时部分文件可能尚未生成。
 
 每台参与容器保留本机 `$dir/debug/<运行标识>/<rank>.log`。请在该容器终端就地排查。双机时 gpu3 本身没有 rank 日志。`@@T` 是每个 rank 的时间、索引、错误数和 AlgBW，`@@N` 是网络日志核对结果，`@@P` 是校时，`@@R` 是 Ring 后继，`@@D` 与 `@@C` 是读数与条数，`@@Z` 标记批次结束。日志可能包含真实主机、内部地址等敏感信息，保留在原容器。
 
@@ -101,6 +101,7 @@ grep -E '^@@(T|N|Z|R) ' "$dir/runs/$key"/*/stdout.txt | head -45
 | GPU busy、空间不足、背景流量、错误计数增长 | 暂停并等候空闲时段，复查设备和可用空间。若故障涉及系统或共享硬件，由管理员处理 |
 | `plan` 报 XML 不匹配 | 核对规模、算子、Simple、in-place、范围上界、整除、scratch 和通信序列。2 GiB 恰好等于 `2147483648`，排他上界必须更大。换用正确生成的文件，保留原件 |
 | 编译或加载失败 | 核对版本和依赖。构建输出中若有 `not found`，先排查预装 CUDA 12.4、MPI、MSCCL。不得以系统 NCCL 替换实验库，也不要改全局软链接 |
+| `buffer mismatch`、`Simple buffer` 或 `loaded MSCCL plan` | 对照 `buffer-plan.csv`、`launch.json`、`payload/manifest.json`，核对字节值、通道、分块、实际库映射。勿手工覆盖工作进程的环境变量。若申请大缓冲区失败，先排查资源和日志，可用新任务的 `fixed16` 模式单独比较。不同策略单独报告 |
 | `ABI`、`workIndex`、`no parser log`、`network fallback` 或 `#wrong` 非零 | 就地检查每个 rank 的日志及 `launch.json`。核对载入库、XML 匹配条件、HCA 和实际 rank 顺序。不要把回退结果归到指定算法 |
 | `clock bounds`、`sampling too sparse`、`guard traffic` 或 `counter coverage` | 查看保留的时间戳、前后检查、活动链路和计数器刷新。等待独占且负载稳定的窗口重试。持续异常时停止这组比较，不要人为补点、截断异常值或放宽门限来通过 |
 | Ctrl+C、MPI 超时或分发中断 | 确认本任务的 MPI 进程已经退出，节点没有残留占用。部署完整且输入不变时 `check` 后重跑原阶段。分发中断时新建任务，避免局部旧文件和新文件混用 |

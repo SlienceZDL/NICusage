@@ -7,6 +7,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 S = 2**31
+MIB = 1 << 20
+CHANNELS = (1, 2, 4, 8)
+BUFFER_GRID = tuple(m * MIB for m in (4, 8, 16, 32, 64))
 OPS = {"ag": "allgather", "ar": "allreduce"}
 METHODS = ["NCCL", "TE-CCL", "SyCCL", "VeriCCL"]
 F2 = "VeriCCL-F2"
@@ -56,11 +59,17 @@ def xml_info(path, nodes, op):
     ok(0 <= lo <= S < hi <= 2**63 - 1, "need minBytes <= 2147483648 < maxBytes")
     c, k = int(x.get("nchannels")), int(x.get("nchunksperloop"))
     ok(
-        1 <= c <= 32 and k > 0 and (S // 4) % k == 0 and (op != "ag" or k % n == 0),
-        "channels / element divisibility",
+        c in CHANNELS and k > 0 and (S // 4) % k == 0 and (op != "ag" or k % n == 0),
+        "need 1/2/4/8 channels and integral FP32 chunks",
     )
     ok(sorted(int(g.get("id")) for g in x.findall("gpu")) == list(range(n)), "rank list")
+    threads = int(x.get("nthreads", 0))
+    ok(threads >= 0 and threads % 32 == 0, "nthreads")
+    for default in (256, 512):
+        active = min(default, threads or default)
+        ok(all((b // 2) % (active * 8) == 0 for b in BUFFER_GRID), "Simple alignment")
     out, inc = collections.defaultdict(list), collections.defaultdict(list)
+    max_count = 1
     send = {"s", "rrcs", "rrs", "rcs"}
     recv = {"r", "rrc", "rrcs", "rrs", "rcs"}
     scratch = 0
@@ -91,18 +100,22 @@ def xml_info(path, nodes, op):
                     a.tag == "step" and int(a.get("s")) == j and a.get("hasdep") in ("0", "1"),
                     "step numbering",
                 )
-                ok(dep == -1 or (dep in ids and 0 <= step < len(ids[dep])), "dependency")
+                ok(dep == -1 or (dep in ids and dep <= 127 and 0 <= step < len(ids[dep])), "dependency")
                 ok(typ in send | recv | {"nop", "cpy", "re", "ra"}, "unknown step " + str(typ))
                 if typ == "nop":
                     continue
                 ok(1 <= count < 72, "cnt")
+                max_count = max(max_count, count)
                 for field, used in [
-                    ("src", {"s", "rrs", "rrcs", "cpy", "re", "ra"}),
+                    ("src", {"s", "rrc", "rrs", "rrcs", "cpy", "re", "ra"}),
                     ("dst", {"r", "rrc", "rrcs", "rcs", "cpy", "re", "ra"}),
                 ]:
                     b = a.get(field + "buf")
                     off = int(a.get(field + "off"))
-                    ok(b in cap and (typ not in used or 0 <= off <= cap[b] - count), "buffer bounds")
+                    ok(
+                        b in cap and (typ not in used or 0 <= off <= min(32767, cap[b] - count)),
+                        "buffer bounds",
+                    )
                 if typ in send:
                     ok(tx >= 0, "missing send peer")
                     out[r, tx, ch].append(count)
@@ -120,6 +133,7 @@ def xml_info(path, nodes, op):
         sha256=hashlib.sha256(raw).hexdigest(),
         channels=c,
         chunks=k,
+        max_count=max_count,
         min_bytes=lo,
         max_bytes=hi,
         payload=cross * (S // k),

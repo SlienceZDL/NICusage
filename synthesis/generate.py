@@ -16,7 +16,16 @@ def recipe(nodes, op, slices, channels):
     n = nodes * 8
     ranks = range(n)
     size = S // n if op == "ag" else S
-    assert size % slices == 0 and slices % (channels * (8 if op == "ar" else 1)) == 0
+    # Give every inter-node channel an integral number of tiles per GPU.
+    stride = 8 if op == "ar" else 1
+    if (
+        op not in ("ag", "ar")
+        or channels not in (1, 2, 4, 8)
+        or slices < channels * stride
+        or size % slices
+        or slices % (channels * stride)
+    ):
+        raise ValueError("need integral chunks and at least one cross-node chunk per lane and GPU")
     topology = dict(
         name=f"{nodes}x8 A100 NVSwitch four 200G RoCE LAGs",
         ranks=n,
@@ -148,8 +157,20 @@ def adapt(root, tree=False):
         """    from dataclasses import replace
     width = inputs.request_config['sketch']['solver']['max_channels']
     stride = 8 if kind is CollectiveKind.ALL_REDUCE else 1
-    operations = [replace(op, channel=((min(op.target_contributors) % n) // stride) % width)
-                  for op in operations]
+    def lane(op):
+        tag = min(op.target_contributors)
+        tile = (tag % n) // stride
+        if width <= 4 or op.src_rank // size == op.dst_rank // size:
+            return tile % min(4, width)
+        if kind is CollectiveKind.ALL_GATHER:
+            origin = (tag // n) // size
+            hop = (op.src_rank // size - origin) % nodes
+            return ((op.src_rank * (nodes - 1) + hop) * n + tile) % width
+        tiles = n // size
+        owner = op.src_rank % size
+        rotation = tile // width - (tiles - 1) // width
+        return (tile + rotation + owner * (tiles % width or 1)) % width
+    operations = [replace(op, channel=lane(op)) for op in operations]
 """
         + old,
     )

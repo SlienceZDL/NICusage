@@ -1,17 +1,21 @@
 """Synthetic fixtures only. No SSH, NVIDIA devices or writes outside the test directory."""
 
+import contextlib
 import io
 import math
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "nic"))
 import analyze
-from protocol import HOSTS, OPS, S, xml_info
-from run import Controller, event_plan, select
+import rank as worker
+from buffers import configure, schedule
+from protocol import BIN, HOSTS, MIB, OPS, S, sha, write, xml_info
+from run import Controller, event_plan, plan_ops, select, smoke_plan
 
 
 def fixture(file, nodes, op, xml=True, sampled=True, repeat=1):
@@ -101,16 +105,171 @@ class Pipeline(unittest.TestCase):
             analyze.ring_range({0: [1, 0, 3, 2]}, 4, "ag")
 
     def test_selection(self):
-        ops = {op: {k: dict(sha256=k) for k in ["A", "B", "NCCL", "TE-CCL", "SyCCL"]} for op in OPS}
+        ops = {
+            op: {
+                k: configure(dict(sha256=k, chunks=128, channels=4, max_count=1))
+                for k in ["A", "B", "TE-CCL", "SyCCL"]
+            }
+            for op in OPS
+        }
+        for group in ops.values():
+            group["NCCL"] = configure(dict(payload=None))
         records = [
-            dict(op=op, key=k, algbw_GBps=([50, 1, 1] if k == "A" else [5, 5, 5])[i - 1])
-            for phase, i, op, method, k in event_plan(ops)
+            dict(
+                phase=phase,
+                repeat=i,
+                op=op,
+                method=method,
+                key=k,
+                NCCL_BUFFSIZE=b,
+                algbw_GBps=([50, 1, 1] if k == "A" else [5, 5, 5])[i - 1] + (b == 8 * MIB),
+            )
+            for phase, i, op, method, k, b in event_plan(ops)
         ]
         win, values = select(ops, records)
-        self.assertEqual(win, dict(ag="B", ar="B"))
+        self.assertEqual([win[op]["VeriCCL"]["key"] for op in OPS], ["B", "B"])
+        self.assertTrue(
+            all(row["NCCL_BUFFSIZE"] == 8 * MIB for group in win.values() for row in group.values())
+        )
         self.assertEqual(len(list(event_plan(ops, win))), 48)
+        for bad in [records[:-1], records[:-1] + records[:1]]:
+            with self.assertRaises(ValueError):
+                select(ops, bad)
+
+    def test_buffers(self):
+        for k, expected in [(512, 8), (256, 16), (128, 32), (64, 64), (32, 64), (8, 64)]:
+            entry = configure(dict(chunks=k, channels=8, max_count=1))
+            self.assertEqual(entry["start_bytes"], expected * MIB)
+            for b in entry["buffers"]:
+                s = schedule(entry, b)
+                self.assertEqual((s["rounds_per_chunk"] - 1) * (b // 2) + s["last_round_bytes"], S // k)
+                self.assertEqual(s["rounds_per_chunk"], max(1, S // k // (b // 2)))
+            self.assertEqual(configure(entry, "start")["buffers"], [expected * MIB])
+            self.assertEqual(configure(entry, "fixed16")["buffers"], [16 * MIB])
+        multi = configure(dict(chunks=512, channels=4, max_count=3))
+        self.assertEqual(schedule(multi, 16 * MIB)["count_limit"], 2)
+        self.assertEqual(schedule(multi, 4 * MIB)["rounds_per_chunk"], 2)
+        for k in (0, 7):
+            with self.assertRaises(ValueError):
+                schedule(dict(chunks=k, max_count=1), 4 * MIB)
         with self.assertRaises(ValueError):
-            select(ops, records[:-1])
+            configure(entry, "invalid")
+
+    def test_excluded_channels(self):
+        sys.path.insert(0, str(BASE / "synthesis"))
+        from generate import recipe
+
+        xml = BASE / "xml/2x8/ag/rail-s1-c1.xml"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "invalid.xml"
+            for c in (3, 5, 6, 7):
+                with self.assertRaises(ValueError):
+                    recipe(2, "ag", 16, c)
+                path.write_text(xml.read_text().replace('nchannels="1"', f'nchannels="{c}"'))
+                with self.assertRaises(ValueError):
+                    xml_info(path, 2, "ag")
+
+    def test_multichannel_plan(self):
+        config = {"2x8": {}}
+        for op, s in (("ag", 2), ("ar", 16)):
+            path = BASE / "xml" / "2x8" / op
+            config["2x8"][op] = {
+                "TE-CCL": str(path / f"rail-s{s}-c1.xml"),
+                "SyCCL": str(path / f"rail-s{s}-c2.xml"),
+                "VeriCCL": "4+8",
+            }
+        ops = plan_ops(2, config)
+        self.assertEqual(len(list(event_plan(ops))), 270)
+        trials = [
+            (op, ops[op][k]["channels"], b)
+            for phase, i, op, method, k, b in smoke_plan(ops, 2)
+            if method == "VeriCCL"
+        ]
+        self.assertEqual(
+            trials, [("ag", 4, 16 * MIB), ("ag", 8, 16 * MIB), ("ar", 4, 32 * MIB), ("ar", 8, 32 * MIB)]
+        )
+        for op in OPS:
+            self.assertEqual(
+                {v["channels"] for k, v in ops[op].items() if k.startswith(("rail-", "tree-"))}, {4, 8}
+            )
+
+    def test_semantic_audit(self):
+        sys.path.insert(0, str(BASE / "synthesis"))
+        from check_rounds import audit
+
+        path = BASE / "xml/2x8/ag/rail-s1-c1.xml"
+        entry = configure(xml_info(path, 2, "ag"))
+        self.assertEqual(audit(path, entry, "ag")["cross_bytes_per_channel"], S)
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "wrong.xml"
+            for before, after in [('dstoff="8"', 'dstoff="1"'), ('hasdep="1"', 'hasdep="0"')]:
+                bad.write_text(path.read_text().replace(before, after, 1))
+                with self.assertRaises(ValueError):
+                    audit(bad, entry, "ag")
+
+    def test_worker_receives_matching_buffer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "2x8/payload"
+            root.mkdir(parents=True)
+            (Path(tmp) / "permit").write_text("gpu1 isolated")
+            for f in ("protocol.py", "rank.py", BIN["ag"], "in.xml"):
+                (root / f).write_text(f)
+            buff = 32 * MIB
+            j = root / "manifest.json"
+            write(
+                j,
+                dict(
+                    hosts=HOSTS[2],
+                    original_hosts=dict(gpu1="fixture"),
+                    scripts={f: sha(root / f) for f in ("protocol.py", "rank.py")},
+                    binaries={"ag": sha(root / BIN["ag"])},
+                    ops={
+                        "ag": {
+                            "rail-s8-c8": dict(
+                                file="in.xml",
+                                sha256=sha(root / "in.xml"),
+                                chunks=128,
+                                channels=8,
+                                buffers=[16 * MIB, buff],
+                            )
+                        }
+                    },
+                ),
+            )
+            args = (2, "ag", "rail-s8-c8", f"tune-1-ag-VeriCCL-rail-s8-c8-b{buff}-12345678", sha(j))
+            env = dict(
+                OMPI_COMM_WORLD_RANK="1",
+                OMPI_COMM_WORLD_LOCAL_RANK="1",
+                OMPI_COMM_WORLD_LOCAL_SIZE="8",
+                OMPI_COMM_WORLD_SIZE="16",
+                NCCL_BUFFSIZE=str(16 * MIB),
+            )
+
+            def fake_binary(cmd, env, check):
+                self.assertEqual(env["NCCL_BUFFSIZE"], str(buff))
+                self.assertEqual(env["NIC_XML_CHANNELS"], "8")
+                self.assertEqual(env["NIC_XML_CHUNKS"], "128")
+                Path(env["NCCL_DEBUG_FILE"]).write_text(
+                    "Using network IB via NET/IB/ "
+                    + " ".join(f"[{i}]mlx5_bond_{i}:1/RoCE" for i in range(1, 5))
+                    + " MSCCL: Parsing algorithm "
+                    + env["MSCCL_XML_FILES"]
+                )
+
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(patch.object(worker, "__file__", str(root / "rank.py")))
+                stack.enter_context(patch.object(worker.socket, "gethostname", return_value="fixture"))
+                mock_os = stack.enter_context(patch.object(worker, "os"))
+                mock_os.readlink.return_value = "isolated"
+                mock_os.environ = env
+                binary = stack.enter_context(patch.object(worker.sp, "run", side_effect=fake_binary))
+                stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+                with self.assertRaisesRegex(ValueError, "buffer mismatch"):
+                    worker.main(*args)
+                binary.assert_not_called()
+                env["NCCL_BUFFSIZE"] = str(buff)
+                worker.main(*args)
+                binary.assert_called_once()
 
     def test_paths_and_ranks(self):
         xml = BASE / "xml/2x8/ag/rail-s1-c1.xml"
@@ -126,7 +285,8 @@ class Pipeline(unittest.TestCase):
             c.mfile = xml
             for phase in ["measure", "smoke", "control", "tune"]:
                 for key in ["NCCL", "TE-CCL"]:
-                    cmd, env, e = c.launch((phase, 1, "ag", key, key), "foo")
+                    cmd, env, e = c.launch((phase, 1, "ag", key, key, 8 * MIB), "foo")
+                    self.assertEqual(e["NCCL_BUFFSIZE"], str(8 * MIB))
                     self.assertEqual(e["NIC_SAMPLE"], "1" if phase in ("measure", "smoke") else "0")
                     self.assertNotIn("mlx5_bond_0", e["NCCL_IB_HCA"])
                     self.assertIn("gpu3:8,gpu2:8,gpu1:8,gpu0:8", cmd)

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def grid(nodes):
     index = json.loads((ROOT / "xml/index.json").read_text())
-    for op, count in [("ag", 12), ("ar", 18)]:
+    for op, count in [("ag", 14), ("ar", 22)]:
         group = index[f"{nodes}x8-{op}"]["candidates"]
         if len(group) != count:
             raise ValueError("incomplete grid")

@@ -11,6 +11,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s1-c1",
         "parser_ranks": 16,
@@ -44,6 +45,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s16-c1",
         "parser_ranks": 16,
@@ -77,6 +79,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s16-c2",
         "parser_ranks": 16,
@@ -110,6 +113,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s16-c4",
         "parser_ranks": 16,
@@ -133,6 +137,40 @@
         "verify": true,
         "xml": "xml/2x8/ag/rail-s16-c4.xml"
       },
+      "rail-s16-c8": {
+        "channels": 8,
+        "chunks": 256,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "02df857111303f3899db1afb0dd4bbf8110614b4823f6112fba10b2457672862",
+          "sketch": "d366fa01a870f78dd495ee26eb970b5047740a5b16852be49270383c282d97aa",
+          "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "2x8-ag-s16-c8",
+        "parser_ranks": 16,
+        "payload": 2147483648,
+        "predicted_us": 12319.291733333333,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "156f29d0c83bf7fe84a5dc20a43fb306723e9cc67482aafbed0b8948aa806eae",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/2x8/ag/rail-s16-c8.xml"
+      },
       "rail-s2-c1": {
         "channels": 1,
         "chunks": 32,
@@ -143,6 +181,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s2-c1",
         "parser_ranks": 16,
@@ -176,6 +215,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s2-c2",
         "parser_ranks": 16,
@@ -209,6 +249,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s4-c1",
         "parser_ranks": 16,
@@ -242,6 +283,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s4-c2",
         "parser_ranks": 16,
@@ -275,6 +317,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s4-c4",
         "parser_ranks": 16,
@@ -308,6 +351,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s8-c1",
         "parser_ranks": 16,
@@ -341,6 +385,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s8-c2",
         "parser_ranks": 16,
@@ -374,6 +419,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ag-s8-c4",
         "parser_ranks": 16,
@@ -396,6 +442,40 @@
         },
         "verify": true,
         "xml": "xml/2x8/ag/rail-s8-c4.xml"
+      },
+      "rail-s8-c8": {
+        "channels": 8,
+        "chunks": 128,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "02df857111303f3899db1afb0dd4bbf8110614b4823f6112fba10b2457672862",
+          "sketch": "2b57cdb341b86b72ad097ec95740ad2a25e4e10f0a6bd00699d5686f1b9f7f03",
+          "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "2x8-ag-s8-c8",
+        "parser_ranks": 16,
+        "payload": 2147483648,
+        "predicted_us": 13879.165226666666,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "a49a3ca157365a404b9e5fe32abec46636320b2145a7e6e16981c7c8b596b805",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/2x8/ag/rail-s8-c8.xml"
       }
     },
     "model_first": "rail-s16-c1"
@@ -412,6 +492,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s128-c2",
         "parser_ranks": 16,
@@ -445,6 +526,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s128-c4",
         "parser_ranks": 16,
@@ -468,6 +550,40 @@
         "verify": true,
         "xml": "xml/2x8/ar/rail-s128-c4.xml"
       },
+      "rail-s128-c8": {
+        "channels": 8,
+        "chunks": 128,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "02df857111303f3899db1afb0dd4bbf8110614b4823f6112fba10b2457672862",
+          "sketch": "d3f5fa882b718e2681e1fcbf4280ce68bd0be619282de16724d47d53c2133a20",
+          "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "2x8-ar-s128-c8",
+        "parser_ranks": 16,
+        "payload": 4294967296,
+        "predicted_us": 30129.334536957787,
+        "rounds": 2,
+        "scratch_bytes": 268435456,
+        "sha256": "381ff9a0169dff69c02abfb42ef3713cba844c431b989e462889c0cdaa42164b",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/2x8/ar/rail-s128-c8.xml"
+      },
       "rail-s16-c1": {
         "channels": 1,
         "chunks": 16,
@@ -478,6 +594,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s16-c1",
         "parser_ranks": 16,
@@ -511,6 +628,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s16-c2",
         "parser_ranks": 16,
@@ -544,6 +662,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s32-c1",
         "parser_ranks": 16,
@@ -577,6 +696,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s32-c2",
         "parser_ranks": 16,
@@ -610,6 +730,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s32-c4",
         "parser_ranks": 16,
@@ -643,6 +764,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s64-c1",
         "parser_ranks": 16,
@@ -676,6 +798,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s64-c2",
         "parser_ranks": 16,
@@ -709,6 +832,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s64-c4",
         "parser_ranks": 16,
@@ -732,6 +856,40 @@
         "verify": true,
         "xml": "xml/2x8/ar/rail-s64-c4.xml"
       },
+      "rail-s64-c8": {
+        "channels": 8,
+        "chunks": 64,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "02df857111303f3899db1afb0dd4bbf8110614b4823f6112fba10b2457672862",
+          "sketch": "bb14276241494e37758dde2be34ee54150a929babe2af63cfed3ba1219b5b330",
+          "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "2x8-ar-s64-c8",
+        "parser_ranks": 16,
+        "payload": 4294967296,
+        "predicted_us": 33407.249713413104,
+        "rounds": 2,
+        "scratch_bytes": 268435456,
+        "sha256": "6d96a59250b0ee26844728b4f41098476455d77ce8ed453de32b8631d51166ac",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/2x8/ar/rail-s64-c8.xml"
+      },
       "rail-s8-c1": {
         "channels": 1,
         "chunks": 8,
@@ -742,6 +900,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s8-c1",
         "parser_ranks": 16,
@@ -775,6 +934,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s128-c2",
         "parser_ranks": 16,
@@ -808,6 +968,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s128-c4",
         "parser_ranks": 16,
@@ -831,6 +992,40 @@
         "verify": true,
         "xml": "xml/2x8/ar/tree-s128-c4.xml"
       },
+      "tree-s128-c8": {
+        "channels": 8,
+        "chunks": 128,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "02df857111303f3899db1afb0dd4bbf8110614b4823f6112fba10b2457672862",
+          "sketch": "d3f5fa882b718e2681e1fcbf4280ce68bd0be619282de16724d47d53c2133a20",
+          "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "2x8-ar-s128-c8",
+        "parser_ranks": 16,
+        "payload": 4294967296,
+        "predicted_us": 29966.192767756438,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "e07453a558966b01cb9f91c56274f4e6a878f31beaccdca56030ecfa0dab1cbd",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/2x8/ar/tree-s128-c8.xml"
+      },
       "tree-s32-c1": {
         "channels": 1,
         "chunks": 32,
@@ -841,6 +1036,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s32-c1",
         "parser_ranks": 16,
@@ -874,6 +1070,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s32-c2",
         "parser_ranks": 16,
@@ -907,6 +1104,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s64-c1",
         "parser_ranks": 16,
@@ -940,6 +1138,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s64-c2",
         "parser_ranks": 16,
@@ -973,6 +1172,7 @@
           "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "2x8-ar-s64-c4",
         "parser_ranks": 16,
@@ -995,6 +1195,40 @@
         },
         "verify": true,
         "xml": "xml/2x8/ar/tree-s64-c4.xml"
+      },
+      "tree-s64-c8": {
+        "channels": 8,
+        "chunks": 64,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "02df857111303f3899db1afb0dd4bbf8110614b4823f6112fba10b2457672862",
+          "sketch": "bb14276241494e37758dde2be34ee54150a929babe2af63cfed3ba1219b5b330",
+          "topology": "0e6417ca85d614b3b1d78c5094ee4ef1da90e833d406511f994b234ce69ff4cc"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "2x8-ar-s64-c8",
+        "parser_ranks": 16,
+        "payload": 4294967296,
+        "predicted_us": 30275.50272674644,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "5b64983b2f311caacb9421d41710f9948ee71f1a94fe642848b024248b87d258",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/2x8/ar/tree-s64-c8.xml"
       }
     },
     "model_first": "tree-s128-c2"
@@ -1011,6 +1245,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s1-c1",
         "parser_ranks": 32,
@@ -1044,6 +1279,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s16-c1",
         "parser_ranks": 32,
@@ -1077,6 +1313,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s16-c2",
         "parser_ranks": 32,
@@ -1110,6 +1347,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s16-c4",
         "parser_ranks": 32,
@@ -1133,6 +1371,40 @@
         "verify": true,
         "xml": "xml/4x8/ag/rail-s16-c4.xml"
       },
+      "rail-s16-c8": {
+        "channels": 8,
+        "chunks": 512,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "c7d3263e3d25984936a78cf1dd57afa80bb03cc618ba67cde6b4d0700a8babe0",
+          "sketch": "c01600b4afa6fd61d77c515ad5b69add0853d8dec9fa9248f0df1b0ea31459f8",
+          "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "4x8-ag-s16-c8",
+        "parser_ranks": 32,
+        "payload": 6442450944,
+        "predicted_us": 16929.064106666665,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "11705553a0f0c8145487a97e6d42152ea5de76085d288cfab5e853da6cdf7e15",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/4x8/ag/rail-s16-c8.xml"
+      },
       "rail-s2-c1": {
         "channels": 1,
         "chunks": 64,
@@ -1143,6 +1415,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s2-c1",
         "parser_ranks": 32,
@@ -1176,6 +1449,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s2-c2",
         "parser_ranks": 32,
@@ -1209,6 +1483,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s4-c1",
         "parser_ranks": 32,
@@ -1242,6 +1517,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s4-c2",
         "parser_ranks": 32,
@@ -1275,6 +1551,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s4-c4",
         "parser_ranks": 32,
@@ -1308,6 +1585,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s8-c1",
         "parser_ranks": 32,
@@ -1341,6 +1619,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s8-c2",
         "parser_ranks": 32,
@@ -1374,6 +1653,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ag-s8-c4",
         "parser_ranks": 32,
@@ -1396,6 +1676,40 @@
         },
         "verify": true,
         "xml": "xml/4x8/ag/rail-s8-c4.xml"
+      },
+      "rail-s8-c8": {
+        "channels": 8,
+        "chunks": 256,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "c7d3263e3d25984936a78cf1dd57afa80bb03cc618ba67cde6b4d0700a8babe0",
+          "sketch": "9eec160cb605ced95552286859d9e188aea143d3c1c8b49462f5d95ab3fc4fe7",
+          "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "4x8-ag-s8-c8",
+        "parser_ranks": 32,
+        "payload": 6442450944,
+        "predicted_us": 17694.000853333335,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "137bc387e57192b546bb11c4cbdf904a7b3eedddb5c8c1b3cd2dd80151673d5d",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/4x8/ag/rail-s8-c8.xml"
       }
     },
     "model_first": "rail-s16-c2"
@@ -1412,6 +1726,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s128-c2",
         "parser_ranks": 32,
@@ -1445,6 +1760,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s128-c4",
         "parser_ranks": 32,
@@ -1468,6 +1784,40 @@
         "verify": true,
         "xml": "xml/4x8/ar/rail-s128-c4.xml"
       },
+      "rail-s128-c8": {
+        "channels": 8,
+        "chunks": 128,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "c7d3263e3d25984936a78cf1dd57afa80bb03cc618ba67cde6b4d0700a8babe0",
+          "sketch": "d3f5fa882b718e2681e1fcbf4280ce68bd0be619282de16724d47d53c2133a20",
+          "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "4x8-ar-s128-c8",
+        "parser_ranks": 32,
+        "payload": 17179869184,
+        "predicted_us": 51604.08113703622,
+        "rounds": 2,
+        "scratch_bytes": 536870912,
+        "sha256": "f986499f728783635c52471c9a1170a6a75326c240db56462538e64bbb39f9fa",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/4x8/ar/rail-s128-c8.xml"
+      },
       "rail-s16-c1": {
         "channels": 1,
         "chunks": 16,
@@ -1478,6 +1828,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s16-c1",
         "parser_ranks": 32,
@@ -1511,6 +1862,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s16-c2",
         "parser_ranks": 32,
@@ -1544,6 +1896,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s32-c1",
         "parser_ranks": 32,
@@ -1577,6 +1930,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s32-c2",
         "parser_ranks": 32,
@@ -1610,6 +1964,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s32-c4",
         "parser_ranks": 32,
@@ -1643,6 +1998,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s64-c1",
         "parser_ranks": 32,
@@ -1676,6 +2032,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s64-c2",
         "parser_ranks": 32,
@@ -1709,6 +2066,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s64-c4",
         "parser_ranks": 32,
@@ -1732,6 +2090,40 @@
         "verify": true,
         "xml": "xml/4x8/ar/rail-s64-c4.xml"
       },
+      "rail-s64-c8": {
+        "channels": 8,
+        "chunks": 64,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "c7d3263e3d25984936a78cf1dd57afa80bb03cc618ba67cde6b4d0700a8babe0",
+          "sketch": "bb14276241494e37758dde2be34ee54150a929babe2af63cfed3ba1219b5b330",
+          "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "4x8-ar-s64-c8",
+        "parser_ranks": 32,
+        "payload": 17179869184,
+        "predicted_us": 54882.0861934131,
+        "rounds": 2,
+        "scratch_bytes": 536870912,
+        "sha256": "b7a03f87510ca5da43342be01234d5722790d85a509f77666c1cc61cec09fe1c",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/4x8/ar/rail-s64-c8.xml"
+      },
       "rail-s8-c1": {
         "channels": 1,
         "chunks": 8,
@@ -1742,6 +2134,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s8-c1",
         "parser_ranks": 32,
@@ -1775,6 +2168,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s128-c2",
         "parser_ranks": 32,
@@ -1808,6 +2202,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s128-c4",
         "parser_ranks": 32,
@@ -1831,6 +2226,40 @@
         "verify": true,
         "xml": "xml/4x8/ar/tree-s128-c4.xml"
       },
+      "tree-s128-c8": {
+        "channels": 8,
+        "chunks": 128,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "c7d3263e3d25984936a78cf1dd57afa80bb03cc618ba67cde6b4d0700a8babe0",
+          "sketch": "d3f5fa882b718e2681e1fcbf4280ce68bd0be619282de16724d47d53c2133a20",
+          "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "4x8-ar-s128-c8",
+        "parser_ranks": 32,
+        "payload": 12884901888,
+        "predicted_us": 38651.3526159642,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "db32e19bad630284f244a3b4e4e5f9d09d66982e00c04d8525bd6fb174744789",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/4x8/ar/tree-s128-c8.xml"
+      },
       "tree-s32-c1": {
         "channels": 1,
         "chunks": 32,
@@ -1841,6 +2270,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s32-c1",
         "parser_ranks": 32,
@@ -1874,6 +2304,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s32-c2",
         "parser_ranks": 32,
@@ -1907,6 +2338,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s64-c1",
         "parser_ranks": 32,
@@ -1940,6 +2372,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s64-c2",
         "parser_ranks": 32,
@@ -1973,6 +2406,7 @@
           "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
         },
         "max_bytes": 2147483649,
+        "max_count": 1,
         "min_bytes": 2147483648,
         "name": "4x8-ar-s64-c4",
         "parser_ranks": 32,
@@ -1995,6 +2429,40 @@
         },
         "verify": true,
         "xml": "xml/4x8/ar/tree-s64-c4.xml"
+      },
+      "tree-s64-c8": {
+        "channels": 8,
+        "chunks": 64,
+        "inputs": {
+          "atom": "fa1243d1d96cdb2dc6e345a2a9e9fd536f47123f88c2a02d3f3b299eff7435db",
+          "runtime": "c7d3263e3d25984936a78cf1dd57afa80bb03cc618ba67cde6b4d0700a8babe0",
+          "sketch": "bb14276241494e37758dde2be34ee54150a929babe2af63cfed3ba1219b5b330",
+          "topology": "8598f4070d8a16b2cafed9bc2fe8f3476748717b0f8b2850f2b6b80365a29796"
+        },
+        "max_bytes": 2147483649,
+        "max_count": 1,
+        "min_bytes": 2147483648,
+        "name": "4x8-ar-s64-c8",
+        "parser_ranks": 32,
+        "payload": 12884901888,
+        "predicted_us": 39642.584342420836,
+        "rounds": 2,
+        "scratch_bytes": 0,
+        "sha256": "72611f652097efb26d6222ea54d05e6399e870b3e70789d109524ecfd1c92084",
+        "stop": "maximum_rounds",
+        "symbolic": {
+          "buffer_safety": "valid",
+          "causality": "valid",
+          "constraints": "valid",
+          "coverage": "valid",
+          "deadlock": "valid",
+          "exactly_once": "valid",
+          "fifo_order": "valid",
+          "relay_legality": "valid",
+          "xml_consistency": "valid"
+        },
+        "verify": true,
+        "xml": "xml/4x8/ar/tree-s64-c8.xml"
       }
     },
     "model_first": "tree-s128-c4"

@@ -33,6 +33,8 @@ def main(nodes, op, key, run, manifest_hash):
     require(socket.gethostname() == manifest["original_hosts"][host], "rank host")
     require(os.environ.get("CUDA_VISIBLE_DEVICES") in (None, "0,1,2,3,4,5,6,7"), "CUDA mask")
     entry = manifest["ops"][op][key]
+    buff = int(os.environ["NCCL_BUFFSIZE"])
+    require(buff in entry["buffers"] and run.rsplit("-", 2)[-2] == f"b{buff}", "buffer mismatch")
     exe = root / BIN[op]
     require(sha(exe) == manifest["binaries"][op], "binary changed")
     logdir = root.parent / "debug" / run
@@ -48,7 +50,7 @@ def main(nodes, op, key, run, manifest_hash):
         NCCL_ALGO="RING" if key == "NCCL" else "MSCCL,RING",
         NCCL_SOCKET_IFNAME="bond0",
         NCCL_PROTO="Simple",
-        NCCL_BUFFSIZE="16777216",
+        NCCL_BUFFSIZE=str(buff),
         NCCL_IB_HCA=HCA,
         NCCL_IB_GID_INDEX="3",
         NCCL_IB_DISABLE="0",
@@ -66,6 +68,8 @@ def main(nodes, op, key, run, manifest_hash):
         xml = root / entry["file"]
         require(sha(xml) == entry["sha256"], "wrong XML")
         env["MSCCL_XML_FILES"] = str(xml)
+        env["NIC_XML_CHANNELS"] = str(entry["channels"])
+        env["NIC_XML_CHUNKS"] = str(entry["chunks"])
     if local == 0:
         require(sha(LIB) == manifest["lib_sha"], "MSCCL changed")
         links = sp.check_output(["ldd", str(exe)], env=env, text=True)

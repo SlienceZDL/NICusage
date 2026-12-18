@@ -16,7 +16,7 @@
 - **只在本人已获授权、已手动登录的现有容器中执行下文命令**。容器外仅可用 `nvidia-smi` 等低权限只读指令。容器共用宿主网络，root 权限不会隔离硬件影响。只在获准独占本次 GPU 和计算网络的时间段执行。运行会占用每个参与节点的 8 张 GPU、CPU 和 RoCE 带宽。发现其他任务、盘满、端口异常或节点身份不明时停止，等资源释放。不要杀其他进程、清理他人文件、改 hosts、驱动、网络、SSH 配置、共享软件、容器参数或宿主机设置。
 - **文件只进不出**。只向 gpu3 导入审核过的材料，集群内只由 gpu3 向参与容器单向 scp。检测结果和实验数值通过集群内 SSH 标准输出、MPI 与 mpirun 标准输出汇集。脚本没有反向 scp 或对外上传步骤。结果保留在授权容器内。确需在本地重绘时，只能按第 6 节人工审阅、复制允许带出的数值文本。禁止外传原始文件、压缩包、日志、凭据、内部地址、XML 或任意文件的编码内容。
 - 以 2026-12-17 的环境快照设计。节点占用、路径、挂载、动态库与网络必须现场复查。快照中 gpu1、gpu2 空闲，gpu0 忙且磁盘紧张，gpu3 的 GPU 0、1 有占用。控制器的检查无法替代任务排期或排除同时发生的其他网络流量。
-- 本仓库提供 60 份针对该拓扑的 VeriCCL 候选及其离线记录。默认逐个在目标机上按 **in-place AlgBW 中位数最大** 选择每组的 XML，范围限于本次候选和规定的测试条件。表中的模型预测只用于首次试跑。尚无这四台机器的实测排名、最终利用率或 GPU 正确性结论。见[合成记录与复现](synthesis/README.md)和[测量定义与验证范围](docs/method.md)。
+- 本仓库提供 72 份 VeriCCL 候选，只枚举 1、2、4、8 个 channel。两种规模都先试跑 4、8 channel，再在目标机按 **in-place AlgBW 中位数最大** 选择 XML 和缓冲区。可直接查[逐份 XML 起测值和轮数](docs/xml-table.md)、[CSV](xml/buffers.csv)及[选取依据](docs/buffers.md)。尚无这四台机器的实测排名、最终利用率或 GPU 正确性结论。见[合成记录与复现](synthesis/README.md)和[测量定义与验证范围](docs/method.md)。
 - 原双机 AG 图有四行，AR 图另有一行 VeriCCL F2。这里按四算法需求默认各画四行。若要复现参考 AR 的五行布局，可在第 3 节启用独立的 F2 对照。新图使用实际节点、端口和时间范围，四机保留全部 16 行。参考图的数值不会作为实验数据载入。
 
 ## 1　逐个标记已授权的容器
@@ -85,7 +85,7 @@ python3 -c 'import sys, numpy, matplotlib; print(sys.executable, sys.version, nu
 python3 -m unittest discover -s tests -v
 ```
 
-`verify` 核对四组 XML 的结构、哈希和验证记录，依次应看到 12、18、12、18。`verify`、单元测试、`plan` 都不会连接工作节点。控制器使用当前 `python3`，推荐 3.10 或以上。若当前解释器缺少 Matplotlib 或 NumPy，在已有、获准的 Python 环境中选择包含两者的解释器。节点报告中的版本为 Matplotlib 3.9.3、NumPy 2.1.3。绘图采用无窗口后端，无需 pandas。工作进程只使用 `/usr/bin/python3` 标准库。
+`verify` 核对四组 XML 的结构、哈希和验证记录，依次应看到 14、22、14、22。`verify`、单元测试、`plan` 都不会连接工作节点。控制器使用当前 `python3`，推荐 3.10 或以上。若当前解释器缺少 Matplotlib 或 NumPy，在已有、获准的 Python 环境中选择包含两者的解释器。节点报告中的版本为 Matplotlib 3.9.3、NumPy 2.1.3。绘图采用无窗口后端，无需 pandas。工作进程只使用 `/usr/bin/python3` 标准库。
 
 若已有获授权使用的 Times New Roman 常规和粗体 TTF，可在绘图前设置 `export NIC_FONT_DIR=/已有的字体目录`。程序优先选用 Times New Roman，再尝试 Liberation Serif 和 DejaVu Serif，并打印实际字体。字体不同会改变字形和字宽。
 
@@ -101,16 +101,17 @@ vi inputs.json
 
 | 字段 | 配置和用途 |
 |---|---|
+| 顶层字段 `buffer_policy` | 默认 `"auto"` 为每份 XML 和 Ring 分别调优。`"fixed16"` 统一用 16 MiB 以复现原来的缓冲区条件。`"start"` 只测试每份文件的起测值，适合缩短初筛 |
 | NCCL | 无需填写。mpirun 显式传 `-x NCCL_ALGO=RING`，不加载 XML |
 | TE-CCL、SyCCL | 各填该规模、算子对应的 XML 绝对路径 |
-| VeriCCL | 保留 `"auto"`，按实测选择。若填 [index.json](xml/index.json) 中的候选名或某个 XML 绝对路径，就只评估这一份，无法比较候选排名 |
+| VeriCCL | 保留 `"auto"`，按实测选择。若只比较 4 和 8 个 channel，将该项改成 `"4+8"`。若填 [index.json](xml/index.json) 中的候选名或某个 XML 绝对路径，就只评估这一份，无法比较候选排名 |
 | VeriCCL-F2 | AR 默认 `null`。双机可填 `"historical"`，用参考实验的 16-rank F2 文件重新实测。四机只有在另有相符的 32-rank F2 XML 时才填绝对路径。启用后同时输出五行 `AR-NIC.pdf` 和四行 `AR-NIC-4.pdf` |
 
 ```bash
 python3 nic/run.py 2 plan
 ```
 
-逐项确认算子、路径、SHA256、节点顺序，默认输出 `90 selection runs`。`plan` 和 `stage` 可加 `--config /绝对路径/配置.json`。每份 XML 要求 `inplace="1"`、`proto="Simple"`、正确的 `ngpus` 和 `coll`，满足 `minBytes ≤ 2147483648 < maxBytes`。程序检查分块整除、缓冲区边界、通信对和依赖索引等。若失败，请换用与该任务匹配的调度。单改 `inplace`、rank 数或字节范围无法证明兼容性。
+逐项确认算子、路径、SHA256、节点顺序、起测 `NCCL_BUFFSIZE` 字节值及 `MiB/rounds` 列出的缓冲区和轮数。例如 `16/2` 表示 16 MiB 缓冲区下每个 chunk 分两轮处理。`plan` 首行给出该配置的实际启动次数。`plan` 和 `stage` 可加 `--config /绝对路径/配置.json`。每份 XML 要求 1、2、4 或 8 个 channel、`inplace="1"`、`proto="Simple"`、正确的 `ngpus` 和 `coll`，满足 `minBytes ≤ 2147483648 < maxBytes`。程序检查分块整除、缓冲区边界、通信对和依赖索引等。若失败，请换用与该任务匹配的调度。单改 `inplace`、rank 数或字节范围无法证明兼容性。
 
 ## 4　先完成 2×8
 
@@ -122,16 +123,17 @@ python3 nic/run.py 2 stage
 python3 nic/run.py 2 smoke
 ```
 
-默认试跑涵盖两个算子的 8 个组合。逐个看到 `Accepted` 后再开展完整实验。若失败，按[排障表](docs/operations.md)检查。试跑已经执行完整 2 GiB 通信和计数验证，结果独立存放。
+默认试跑涵盖两个算子的 10 个组合。每个算子覆盖 Ring、TE-CCL、SyCCL 和 VeriCCL 的 4、8 channel 各一份。试跑后可用 `cat "$base/2x8/buffer-plan.csv"` 查看所有缓冲区设置。逐个看到 `Accepted` 后再开展完整实验。若失败，按[排障表](docs/operations.md)检查。试跑已经执行完整 2 GiB 通信和计数验证，结果独立存放。
 
 ```bash
 python3 nic/run.py 2 tune
-cat "$base/2x8/tuning.csv"
+cat "$base/2x8/best-by-channel.csv"
+cat "$base/2x8/best-by-xml.csv"
 python3 nic/run.py 2 measure
 python3 nic/run.py 2 report
 ```
 
-`tune` 对每个候选做 3 次不采样测试，按各自的 AlgBW 中位数选出 AG、AR 两个胜者。`measure` 使用已选定的 XML，分 5 轮交错采集各算法，再做 1 轮关闭采样的对照并自动出图。`report` 从保留的原始测量记录重新计算并核对结果，无需再次通信。也可在 `stage` 成功后用 `python3 nic/run.py 2 all` 依次执行试跑、选优、测量和首次绘图，最后再执行 `2 report` 复核。
+`tune` 对每个 XML 与缓冲区组合做 3 次不采样测试。Ring 固定算法，只调缓冲区。每个算子、每种方法分别按 AlgBW 中位数选出配置。`measure` 锁定入选的调度和缓冲区，分 5 轮交错采集各算法，再做 1 轮关闭采样的对照并自动出图。`report` 从保留的原始测量记录重新计算并核对结果，无需再次通信。也可在 `stage` 成功后用 `python3 nic/run.py 2 all` 依次执行试跑、选优、测量和首次绘图，最后再执行 `2 report` 复核。
 
 ## 5　四台都空闲时运行 4×8
 
@@ -147,7 +149,7 @@ python3 nic/run.py 4 all
 python3 nic/run.py 4 report
 ```
 
-在同一任务中，已有验收记录的试跑会被读取并核对。默认每种规模需 **146 次独立 MPI 启动**，包括 8 次试跑、90 次候选评估、40 次正式采样、8 次对照。每多一行 AR F2 增加 7 次。中断后，先确认没有残留作业，执行 `check`，再从原命令续跑。修改已部署的脚本、XML 或节点安排要换新任务名。部署中途失败也请使用新任务名，保留旧目录排查。
+在同一任务中，已有验收记录的试跑会被读取并核对。默认全量模式约需 **600 次独立 MPI 启动/规模**，包含 10 次试跑、3 轮选优、40 次正式采样、8 次对照。若 4 份外部 XML 各测 5 档且关闭 F2，双机为 634 次，四机为 613 次。启用历史 F2 增加 22 次。请以 `plan` 的实际计数安排独占时间和磁盘空间。需要缩短时，优先保留 `"4+8"` 和 `"auto"` 缓冲区策略。中断后，先确认没有残留作业，执行 `check`，再从原命令续跑。修改已部署的脚本、XML 或节点安排要换新任务名。部署中途失败也请使用新任务名，保留旧目录排查。
 
 ## 6　核对图和表，按需复制数值文本
 
@@ -161,9 +163,10 @@ done
 
 | 路径，相对 `$base/2x8` 或 `$base/4x8` | 要核对的内容 |
 |---|---|
-| `payload/manifest.json`、`selection.json`、`tuning.csv` | 输入、程序、库的哈希和实际胜者。胜出 XML 位于 `payload/ag-候选名.xml` 或 `payload/ar-候选名.xml` |
+| `buffer-plan.csv`、`best-by-xml.csv`、`best-by-channel.csv` | 逐档配置、每份 XML 的实测首选缓冲区、VeriCCL 各通道数的最佳配置。`NCCL_BUFFSIZE` 以字节计 |
+| `payload/manifest.json`、`selection.json`、`tuning.csv` | 输入、程序、库的哈希、实际胜者和全部调优分数。胜出 XML 位于 `payload/ag-候选名.xml` 或 `payload/ar-候选名.xml` |
 | `figures/AG-NIC.pdf`、`figures/AR-NIC.pdf` | 每个算法一行，横轴从该次正式调用开始。图按真实持续时间绘制 |
-| `figures/summary.csv` | 默认 8 个数据行。各列的中位数独立计算。`representative` 指实际绘制的那次调用，`plotted_AlgBW_GBps` 与 `plotted_ms` 对应该次 |
+| `figures/summary.csv` | 默认 8 个数据行。核对 XML、通道数、`NCCL_BUFFSIZE` 和轮数。各列的中位数独立计算。`representative` 指实际绘制的那次调用，`plotted_AlgBW_GBps` 与 `plotted_ms` 对应该次 |
 | `figures/{ag,ar}-measure.csv`、`figures/{ag,ar}-control.csv` | 各算法 5 次采样和 1 次无采样对照。检查计数范围、异常窗口和采样扰动 |
 | `figures/{ag,ar}-timeline.csv` | 画图所用的逐窗百分比、端口平均速率、全程均值 |
 

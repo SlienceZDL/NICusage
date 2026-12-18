@@ -4,16 +4,18 @@
 
 ## 1　本次交付
 
-两个独立的 CPU 合成节点分别完成 2×8 和 4×8。每个规模有 12 份 AG、18 份 AR。下表按 **模型预测耗时最短** 列出试跑候选。对同一算子和固定 2 GiB，最小化耗时等价于最大化对应的预测 AlgBW。真正用于正式测量的文件由目标机 `tune` 重新选出。
+两个独立的 CPU 合成节点分别完成 2×8 和 4×8。每个规模有 14 份 AG、22 份 AR，包含 8 份 4-channel 和 6 份 8-channel 调度。默认 `smoke` 对每个算子分别试跑 4、8 channel。下表列出两组内预测耗时最短的 XML，起测值采用[逐文件策略](../docs/buffers.md)。实际选择取决于目标机的 `tune`。
 
-| 任务 | 首次试跑 XML | 预测耗时（ms） | 全网跨机发送载荷 |
-|---|---|---:|---:|
-| 2×8 AG | [rail-s16-c1](../xml/2x8/ag/rail-s16-c1.xml) | 11.031 | 2 GiB |
-| 2×8 AR | [tree-s128-c2](../xml/2x8/ar/tree-s128-c2.xml) | 27.046 | 4 GiB |
-| 4×8 AG | [rail-s16-c2](../xml/4x8/ag/rail-s16-c2.xml) | 16.448 | 6 GiB |
-| 4×8 AR | [tree-s128-c4](../xml/4x8/ar/tree-s128-c4.xml) | 38.046 | 12 GiB |
+| 任务 | 4 channel 试跑 XML | 8 channel 试跑 XML | 两份 XML 共用的起测字节 | 全网跨机发送载荷 |
+|---|---|---|---:|---:|
+| 2×8 AG | [rail-s16-c4](../xml/2x8/ag/rail-s16-c4.xml) | [rail-s16-c8](../xml/2x8/ag/rail-s16-c8.xml) | 16777216 | 2 GiB |
+| 2×8 AR | [tree-s128-c4](../xml/2x8/ar/tree-s128-c4.xml) | [tree-s128-c8](../xml/2x8/ar/tree-s128-c8.xml) | 33554432 | 4 GiB |
+| 4×8 AG | [rail-s16-c4](../xml/4x8/ag/rail-s16-c4.xml) | [rail-s16-c8](../xml/4x8/ag/rail-s16-c8.xml) | 8388608 | 6 GiB |
+| 4×8 AR | [tree-s128-c4](../xml/4x8/ar/tree-s128-c4.xml) | [tree-s128-c8](../xml/4x8/ar/tree-s128-c8.xml) | 33554432 | 12 GiB |
 
-4×8 AG 的 [rail-s8-c1](../xml/4x8/ag/rail-s8-c1.xml) 与首个方案的预测值相同，试跑按文件名排序取 `rail-s16-c2`。索引中的 `predicted_us` 以微秒计，`payload`、`scratch_bytes` 以字节计。`model_first` 仅决定首次试跑。独立历史文件 [historical-F2-2x8-ar.xml](../xml/historical-F2-2x8-ar.xml) 来自旧双机参考图的额外对照，排除在 60 份新候选和选优范围之外。
+[索引](../xml/index.json)中的 `model_first` 保留整个枚举集合内预测耗时最短的候选名。按上表顺序依次为 `rail-s16-c1`、`tree-s128-c2`、`rail-s16-c2`、`tree-s128-c4`，对应 11.031、27.046、16.448、38.046 ms。4×8 AG 的 `rail-s8-c1` 与 `rail-s16-c2` 同分。`predicted_us` 以微秒计，`payload` 和 `scratch_bytes` 以字节计。这些预测使用统一的 16 MiB 合成输入。设备测试将逐份调优，避免用模型提前淘汰多通道方案。
+
+[历史 F2](../xml/historical-F2-2x8-ar.xml) 是旧双机 AR 的额外对照。它独立选择缓冲区，排除在 72 份新候选的排名之外。
 
 ## 2　输入、搜索和修复
 
@@ -34,13 +36,15 @@
 
 | 方法 | 片数 s → 枚举的通道 c | 每种规模的数量 |
 |---|---|---:|
-| AG rail | 1 → 1，2 → 1/2，4、8、16 → 1/2/4 | 12 |
-| AR rail | 8 → 1，16 → 1/2，32、64 → 1/2/4，128 → 2/4 | 11 |
-| AR tree | 32 → 1/2，64 → 1/2/4，128 → 2/4 | 7 |
+| AG rail | 1 → 1，2 → 1/2，4 → 1/2/4，8、16 → 1/2/4/8 | 14 |
+| AR rail | 8 → 1，16 → 1/2，32 → 1/2/4，64 → 1/2/4/8，128 → 2/4/8 | 13 |
+| AR tree | 32 → 1/2，64 → 1/2/4/8，128 → 2/4/8 | 9 |
+
+**跨机并行**。对 8-channel 版本，机内对同一对 GPU 的传输最多分配 4 个 channel，跨机使用 8 个。AG 按输入分片分配跨机 channel，AR 按每 8 个分片构成的一组及本地 GPU 编号轮换分配。这样可以约束机内线程块数量。此批 8-channel 文件每个 rank 最多 89 个线程块，依赖目标的最大编号为 59，满足[执行器](https://github.com/microsoft/msccl/blob/b23e9cd5dd63f82ee1c5aae7e0a2042079be903a/src/include/msccl.h#L6-L69)的 216 个线程块及有符号 8 位依赖编号约束。每份候选的每个 rank 都在所声明的全部通道上跨机发送和接收。每条通道全网累计的发送字节数相等。逻辑 channel 与网卡之间的映射由运行库决定。
 
 **合成和验证**。在隔离源码副本中修改对称规划器以识别按 GPU 独立命名的同构交换端口，按分块分配通道，并在树版本中替换跨机阶段。保留 VeriCCL 的调度生成、XML 降低、约束检查、符号验证和修复流程。每个 case 以单线程、seed 0、最多两轮调优运行 `solve`，再用该输出的模型与 sidecar 独立运行 `verify`。
 
-本次 60 个 case 都达到 `maximum_rounds`，共运行 120 轮修复，最终均保留各自初始候选。预测排名的差异来自算法族和参数枚举，没有把未采纳的修复计为性能收益。每个最终 XML 的 9 项符号检查均记录为 `valid`，包括缓冲区安全、因果关系、约束、覆盖、死锁、恰好一次、FIFO 顺序、中继合法性和 XML 一致性。另以 MSCCL v0.7.4 实际解析器逐 rank 读取，共 `30 × 16 + 30 × 32 = 1440` 个组合通过。模型检查、解析检查与 GPU 上的数值检查分别回答不同问题。
+本次 72 个 case 都达到 `maximum_rounds`，共运行 144 轮修复，最终均保留各自初始候选。预测排名的差异来自算法族和参数枚举，没有把未采纳的修复计为性能收益。每个最终 XML 的 9 项符号检查均记录为 `valid`，包括缓冲区安全、因果关系、约束、覆盖、死锁、恰好一次、FIFO 顺序、中继合法性和 XML 一致性。另以 MSCCL v0.7.4 实际解析器逐 rank 读取，共 `36 × 16 + 36 × 32 = 1728` 个组合通过。模型检查、解析检查与 GPU 上的数值检查分别回答不同问题。
 
 ## 3　直接核验已有材料
 
@@ -50,9 +54,10 @@
 python3 nic/run.py verify
 python3 synthesis/grid.py --nodes 2
 python3 synthesis/grid.py --nodes 4
+python3 synthesis/catalog.py
 ```
 
-后两条命令按传入参数重新生成配置，逐份比较 240 个配置文件的 SHA256。它们不会运行求解器。仓库提供调度、输入生成方法和验证摘要，未发布私有 VeriCCL 完整源码、完整模型、运行日志或 sidecar。若要重新运行独立的语义验证，需用下一节所述的兼容代码重新生成完整输出。
+两条 `grid.py` 命令按传入参数重新生成配置，逐份比较 288 个配置文件的 SHA256。`catalog.py` 独立回放每份 XML，核对通道、原地缓冲区和不同轮数下的覆盖，最后核对[逐文件表](../docs/xml-table.md)和 [CSV](../xml/buffers.csv)。这些命令不会运行求解器。仓库提供调度、输入生成方法和验证摘要，未发布私有 VeriCCL 完整源码、完整模型、运行日志或 sidecar。若要重新运行独立的语义验证，需用下一节所述的兼容代码重新生成完整输出。
 
 ## 4　在独立的合成环境重新生成
 
@@ -71,13 +76,15 @@ python3 synthesis/generate.py "$WORK/rail/source" --adapt
 python3 synthesis/generate.py "$WORK/tree/source" --adapt --tree
 ```
 
-`SRC` 应为无旧任务输出的干净源码，规划器文件必须是真实副本，避免写入共享符号链接。`--adapt` 校验并只改私有副本中的 `vericcl/planner/symmetric.py`，每个副本执行一次。原始 Python 源码集合、本次原生库及两个适配版本的哈希如下，Python 集合按上面的命令计算。
+`SRC` 应为无旧任务输出的干净源码，规划器文件必须是真实副本，避免写入共享符号链接。`--adapt` 校验并只改私有副本中的 `vericcl/planner/symmetric.py`，每个副本执行一次。原始 Python 源码集合、本次原生库及适配版本的哈希如下，Python 集合按上面的命令计算。`original-grid` 对应早先的 1、2、4 channel 合成。当前 `--adapt` 生成 `extended` 版本，保留这三档的分配规则，新增 8 channel 分支。
 
 ```text
 original  b75e859b3bdc5fa8a266f6fc87970cdfed96f8614c973ff813e2fac1a57502a6
 native    58736d7a12a482f4fd2e837a1ea8ee90c7bb676279e6b9d3d5dafc78abb346bb
-rail      7783bdd1906f79e79af8e6b004983f0980b9825c0a2cef51ef74ac4bd931712a
-tree      437dce171ab287d0256229af2808edae59bd1dac589c6584d40aefc313d79ac6
+rail-original-grid  7783bdd1906f79e79af8e6b004983f0980b9825c0a2cef51ef74ac4bd931712a
+tree-original-grid  437dce171ab287d0256229af2808edae59bd1dac589c6584d40aefc313d79ac6
+rail-extended       b5f0d2db16d411c0c43228fe7d1c5d54d4e9f6094452a99ba1666759ae1b49d8
+tree-extended       97cbff913adbaaf312b01a74fdd18eb6b8be671b975a0a01a7c0ab2504e99e7f
 ```
 
 在各自的合成机上选对应规模。也可以在同一合成环境中串行运行两条命令。`grid.py` 逐个调用 `generate.py`，检查每次 `solve` 和 `verify` 的完成条件。
@@ -90,7 +97,7 @@ python3 synthesis/grid.py --nodes 4 --execute "$WORK"
 若只需复现单个 case，在尚未执行该 case 的新副本中改用以下命令。
 
 ```bash
-python3 synthesis/generate.py "$WORK/rail/source" --nodes 2 --case ag 16 1
+python3 synthesis/generate.py "$WORK/rail/source" --nodes 2 --case ag 16 8
 python3 synthesis/generate.py "$WORK/tree/source" --nodes 4 --case ar 128 4
 ```
 

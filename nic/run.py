@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from analyze import analyze, table
+from buffers import configure, describe, schedule
 from protocol import (
     BIN,
     CUDA,
@@ -60,6 +61,11 @@ def validate():
         for op in OPS:
             index = catalog(n, op)
             cases = index["candidates"]
+            require(
+                len(cases) == {"ag": 14, "ar": 22}[op]
+                and {v["channels"] for v in cases.values()} == {1, 2, 4, 8},
+                "incomplete candidates",
+            )
             seen = set()
             for key, item in cases.items():
                 got = xml_info(SRC / item["xml"], n, op)
@@ -71,6 +77,7 @@ def validate():
                     and set(item["symbolic"].values()) == {"valid"},
                     item["xml"],
                 )
+                configure(got)
                 require(got["sha256"] not in seen, "duplicate candidate")
                 seen.add(got["sha256"])
             first = min(cases, key=lambda k: (cases[k]["predicted_us"], k))
@@ -81,6 +88,7 @@ def validate():
 
 def plan_ops(nodes, config):
     result = {}
+    policy = config.get("buffer_policy", "auto")
     for op in OPS:
         raw = config[f"{nodes}x8"][op]
         require(set(raw) in (set(METHODS[1:]), set(METHODS[1:] + [F2])), f"input keys for {op}")
@@ -101,8 +109,10 @@ def plan_ops(nodes, config):
             add(alg, raw[alg])
         index = catalog(nodes, op)
         chosen = raw["VeriCCL"]
-        if chosen == "auto":
-            keys = sorted(index["candidates"])
+        if chosen in ("auto", "4+8"):
+            keys = sorted(
+                k for k, v in index["candidates"].items() if chosen == "auto" or v["channels"] in (4, 8)
+            )
         elif chosen in index["candidates"]:
             keys = [chosen]
         else:
@@ -118,58 +128,101 @@ def plan_ops(nodes, config):
                 require(nodes == 2, "historical F2 requires 16 ranks")
                 path = SRC / "xml/historical-F2-2x8-ar.xml"
             add(F2, path)
-        result[op] = entries
+        result[op] = {k: configure(v, policy) for k, v in entries.items()}
     return result
+
+
+def algorithm(key):
+    return key if key in METHODS + [F2] else "VeriCCL"
+
+
+def smoke_plan(ops, nodes):
+    for op, group in ops.items():
+        models = catalog(nodes, op)["candidates"]
+        keys = [k for k in group if algorithm(k) == "VeriCCL"]
+        preferred = []
+        for c in (4, 8):
+            pool = [k for k in keys if group[k]["channels"] == c]
+            if pool:
+                preferred.append(min(pool, key=lambda k: (models.get(k, {}).get("predicted_us", 0), k)))
+        for key in [*METHODS[:3], *(preferred or keys[:1]), *([F2] if F2 in group else [])]:
+            yield "smoke", 1, op, algorithm(key), key, group[key]["start_bytes"]
 
 
 def event_plan(ops, winners=None):
     rng = random.Random(20261217)
     if winners is None:
-        grid = [(op, "VeriCCL", key) for op in OPS for key in sorted(ops[op]) if key not in METHODS + [F2]]
+        grid = [
+            (op, algorithm(key), key, b)
+            for op in sorted(ops)
+            for key in sorted(ops[op])
+            for b in ops[op][key]["buffers"]
+        ]
         for i in range(1, TRIALS + 1):
             rng.shuffle(grid)
-            for op, alg, key in grid:
-                yield "tune", i, op, alg, key
+            for item in grid:
+                yield "tune", i, *item
     else:
         grid = [
-            (op, alg, winners[op] if alg == "VeriCCL" else alg)
-            for op in OPS
-            for alg in METHODS + ([F2] if F2 in ops[op] else [])
+            (op, alg, r["key"], r["NCCL_BUFFSIZE"]) for op in OPS for alg, r in sorted(winners[op].items())
         ]
         for i in range(1, REPEATS + 2):
             rng.shuffle(grid)
-            for op, alg, key in grid:
-                yield ("measure" if i <= REPEATS else "control"), i, op, alg, key
+            for item in grid:
+                yield ("measure" if i <= REPEATS else "control"), i, *item
 
 
 def event_id(event):
-    phase, i, op, alg, key = event
-    return f"{phase}-{i}-{op}-{alg}-{key}"
+    phase, i, op, alg, key, buff = event
+    return f"{phase}-{i}-{op}-{alg}-{key}-b{buff}"
+
+
+def best(rows):
+    return min(rows, key=lambda r: (-r["median"], r["NCCL_BUFFSIZE"], r["key"]))
 
 
 def select(ops, records):
     grouped = collections.defaultdict(list)
+    expected = set(event_plan(ops))
     for r in records:
-        grouped[r["op"], r["key"]].append(r["algbw_GBps"])
+        event = (r["phase"], r["repeat"], r["op"], r["method"], r["key"], r["NCCL_BUFFSIZE"])
+        require(event in expected, f"unexpected or repeated tuning run {event}")
+        expected.remove(event)
+        grouped[r["op"], r["key"], r["NCCL_BUFFSIZE"]].append(r["algbw_GBps"])
+    require(not expected, f"missing {len(expected)} tuning runs")
     scores = []
-    for op, key in sorted(grouped):
-        vals = grouped[op, key]
-        require(len(vals) == TRIALS, f"missing tuning runs {key}")
+    for (op, key, buff), vals in sorted(grouped.items()):
+        entry = ops[op][key]
         scores.append(
             dict(
                 op=op,
+                method=algorithm(key),
                 key=key,
+                **schedule(entry, buff),
                 median=statistics.median(vals),
                 minimum=min(vals),
                 maximum=max(vals),
-                sha256=ops[op][key]["sha256"],
+                sha256=entry.get("sha256", ""),
             )
         )
-    winners = {
-        op: min((r for r in scores if r["op"] == op), key=lambda row: (-row["median"], row["key"]))["key"]
-        for op in OPS
-    }
+    winners = {}
+    for op in OPS:
+        winners[op] = {}
+        for method in METHODS + ([F2] if F2 in ops[op] else []):
+            winners[op][method] = best(r for r in scores if r["op"] == op and r["method"] == method)
     return winners, scores
+
+
+def rankings(root, scores):
+    table(root / "tuning.csv", scores)
+    by_xml, by_channel = collections.defaultdict(list), collections.defaultdict(list)
+    for row in scores:
+        if row["method"] != "NCCL":
+            by_xml[row["op"], row["key"]].append(row)
+        if row["method"] == "VeriCCL":
+            by_channel[row["op"], row["channels"]].append(row)
+    table(root / "best-by-xml.csv", [best(g) for g in by_xml.values()])
+    table(root / "best-by-channel.csv", [best(by_channel[k]) for k in sorted(by_channel)])
 
 
 class Controller:
@@ -311,6 +364,22 @@ mv files {self.payload}''',
             )
         (self.root / "tmp").mkdir(exist_ok=True)
         folder.rename(self.payload)
+        table(
+            self.root / "buffer-plan.csv",
+            [
+                dict(
+                    op=op,
+                    key=key,
+                    file=entry.get("file", "RING"),
+                    sha256=entry.get("sha256", ""),
+                    start_bytes=entry["start_bytes"],
+                    **schedule(entry, b),
+                )
+                for op, group in ops.items()
+                for key, entry in group.items()
+                for b in entry["buffers"]
+            ],
+        )
         (self.root / "manifest.sha256").write_text(sha(self.mfile) + "\n")
         print("Staged", self.root, sha(self.mfile))
 
@@ -329,7 +398,7 @@ mv files {self.payload}''',
         return m
 
     def launch(self, event, run):
-        part, _, op, _, key = event
+        part, _, op, _, key, buff = event
         env = {
             k: v
             for k, v in os.environ.items()
@@ -343,7 +412,7 @@ mv files {self.payload}''',
             NCCL_IB_HCA=HCA,
             NCCL_IB_GID_INDEX="3",
             NCCL_SOCKET_IFNAME="bond0",
-            NCCL_BUFFSIZE="16777216",
+            NCCL_BUFFSIZE=str(buff),
             NCCL_PROTO="Simple",
             NCCL_IB_DISABLE="0",
         )
@@ -402,7 +471,7 @@ mv files {self.payload}''',
         return cmd, env, {k: env[k] for k in exports}
 
     def trial(self, event):
-        phase, i, op, method, key = event
+        phase, i, op, method, key, buff = event
         code = event_id(event)
         root = self.root / "runs" / code
         accepted = root / "accepted.json"
@@ -414,6 +483,7 @@ mv files {self.payload}''',
         print("Running", run, flush=True)
         m = self.manifest()
         entry = m["ops"][op][key]
+        require(buff in entry["buffers"], "wrong buffer for XML")
         before = self.probes()
         write(dest / "before.json", before)
         require(all(r["lib_sha"] == m["lib_sha"] for r in before.values()), "library changed")
@@ -436,6 +506,7 @@ mv files {self.payload}''',
             manifest=sha(self.mfile),
             raw_sha256=sha(dest / "stdout.txt"),
             xml_sha256=entry.get("sha256", ""),
+            **schedule(entry, buff),
             **stats,
         )
         write(accepted, record)
@@ -445,9 +516,10 @@ mv files {self.payload}''',
     def cached(self, event):
         root = self.root / "runs" / event_id(event)
         data = read(root / "accepted.json")
-        phase, i, op, method, key = event
+        phase, i, op, method, key, buff = event
         require(
-            (data["phase"], data["repeat"], data["op"], data["method"], data["key"]) == event
+            (data["phase"], data["repeat"], data["op"], data["method"], data["key"], data["NCCL_BUFFSIZE"])
+            == event
             and re.fullmatch(re.escape(event_id(event)) + r"-[0-9a-f]{8}", data["run"]),
             "cached event mismatch",
         )
@@ -455,7 +527,9 @@ mv files {self.payload}''',
         require(
             data["manifest"] == sha(self.mfile)
             and data["raw_sha256"] == sha(root / data["run"] / "stdout.txt")
-            and data["xml_sha256"] == entry.get("sha256", ""),
+            and data["xml_sha256"] == entry.get("sha256", "")
+            and buff in entry["buffers"]
+            and all(data[k] == v for k, v in schedule(entry, buff).items()),
             "cached input mismatch",
         )
         if phase == "tune":
@@ -481,10 +555,23 @@ mv files {self.payload}''',
             require(read(path) == lock, "selection changed")
         else:
             require(execute, "first complete tune")
-            table(self.root / "tuning.csv", scores)
             write(path, lock)
-        for op, key in winners.items():
-            print("Selected", op, self.payload / ops[op][key]["file"], ops[op][key]["sha256"])
+        rankings(self.root, scores)
+        for op, group in winners.items():
+            for method, row in group.items():
+                entry = ops[op][row["key"]]
+                print(
+                    "Selected",
+                    op,
+                    method,
+                    self.payload / entry["file"] if "file" in entry else "RING",
+                    f"NCCL_BUFFSIZE={row['NCCL_BUFFSIZE']}",
+                    "rounds",
+                    row["rounds_per_chunk"] or "-",
+                    "median GB/s",
+                    row["median"],
+                    row["sha256"],
+                )
         return winners
 
     def run(self, mode):
@@ -496,15 +583,8 @@ mv files {self.payload}''',
             for name in ["matplotlib", "numpy"]:
                 importlib.import_module(name)
         if mode == "smoke":
-            for op in OPS:
-                for method in METHODS + ([F2] if F2 in ops[op] else []):
-                    if method == "VeriCCL":
-                        keys = sorted(k for k in ops[op] if k not in METHODS + [F2])
-                        preferred = catalog(self.n, op)["model_first"]
-                        key = preferred if preferred in keys else keys[0]
-                    else:
-                        key = method
-                    self.trial(("smoke", 1, op, method, key))
+            for event in smoke_plan(ops, self.n):
+                self.trial(event)
             return
         if mode == "all":
             self.run("smoke")
@@ -540,10 +620,20 @@ def main():
     n = int(a.nodes)
     if a.action == "plan":
         ops = plan_ops(n, read(a.config))
-        print(HOSTS[n], len(list(event_plan(ops))), "selection runs")
+        smoke, trials = len(list(smoke_plan(ops, n))), len(list(event_plan(ops)))
+        rows = sum(len(METHODS) + int(F2 in g) for g in ops.values())
+        print(
+            HOSTS[n],
+            trials,
+            "selection runs |",
+            smoke,
+            "smoke |",
+            smoke + trials + rows * (REPEATS + 1),
+            "total starts",
+        )
         for op, group in ops.items():
             for key, entry in group.items():
-                print(op, key, entry.get("src", "RING"), entry.get("sha256", ""))
+                print(op, key, describe(entry), entry.get("src", "RING"), entry.get("sha256", ""))
         return
     if not a.action:
         p.error("missing action")

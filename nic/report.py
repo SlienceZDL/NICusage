@@ -26,7 +26,7 @@ def publish(root, nodes, records):
             (control,) = [r for r in cases if r["phase"] == "control"]
             require(
                 sorted(r["repeat"] for r in measures) == [1, 2, 3, 4, 5]
-                and len({r["xml_sha256"] for r in cases}) == 1,
+                and len({(r["key"], r["xml_sha256"], r["NCCL_BUFFSIZE"]) for r in cases}) == 1,
                 "mixed samples",
             )
             r = measures[2]
@@ -37,6 +37,10 @@ def publish(root, nodes, records):
                     algorithm=method,
                     key=r["key"],
                     xml_sha256=r["xml_sha256"],
+                    NCCL_BUFFSIZE=r["NCCL_BUFFSIZE"],
+                    channels=r["channels"],
+                    chunk_bytes=r["chunk_bytes"],
+                    rounds_per_chunk=r["rounds_per_chunk"],
                     median_AlgBW_GBps=median("algbw_GBps"),
                     median_TX_pct=median("mean_tx_pct"),
                     median_TX_Gbps=median("mean_tx_Gbps"),
