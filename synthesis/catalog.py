@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "nic"))
 from buffers import configure, schedule
 from check_rounds import audit
-from protocol import CHANNELS, MIB, read, require, xml_info
+from protocol import CHANNELS, F2_XML, MIB, read, require, xml_info
 
 
 def produce():
@@ -23,22 +23,24 @@ def produce():
         "",
         "适用于 2 GiB、FP32、in-place、Simple。起测值按字节传给 NCCL_BUFFSIZE，实际选择见目标机的 best-by-xml.csv。",
         "K 为 nchunksperloop，Q 为每个逻辑 chunk 的 MiB 数。最后一列按缓冲区 MiB → 每个 chunk 的执行轮数列出调优组合。",
+        "每个算子和规模单独从 1 编号。编号沿用原表顺序，原文件名可用于对照合成参数。双机 AR 的 23 号是单独的历史 F2 对照。",
         "16 MiB 作为统一对照保留。各组优先列出 4、8 channel，其后为 1、2 channel。表中的轮数与求解器修复轮数相互独立。",
     ]
     for name, group in [*index.items(), ("2x8-ar-F2", None)]:
         scale, op = name.split("-")[:2]
         nodes = int(scale[0])
         if group is not None:
-            entries = list(group["candidates"].values())
-            require(len(entries) == {"ag": 14, "ar": 22}[op], name)
-            require(
-                {ROOT / i["xml"] for i in entries} == set((ROOT / "xml" / scale / op).glob("*.xml")),
-                "unindexed file",
-            )
+            count = {"ag": 14, "ar": 22}[op]
+            by_path = {v["xml"]: (key + ".xml", v) for key, v in group["candidates"].items()}
+            folder = Path("xml") / scale / op
+            paths = [str(folder / f"vericcl-{op}-{scale}-{i}.xml") for i in range(1, count + 1)]
+            require(len(group["candidates"]) == count and set(by_path) == set(paths), f"{name} numbering")
+            require({ROOT / p for p in paths} == set((ROOT / folder).glob("*.xml")), "unindexed file")
+            entries = [by_path[p] for p in paths]
         else:
-            entries = [dict(xml="xml/historical-F2-2x8-ar.xml")]
+            entries = [("historical-F2-2x8-ar.xml", dict(xml=F2_XML))]
         lines = []
-        for item in entries:
+        for original, item in entries:
             rel = item["xml"]
             path = ROOT / rel
             info = xml_info(path, nodes, op)
@@ -57,6 +59,7 @@ def produce():
                     scale=scale,
                     op=op,
                     xml=rel,
+                    original_filename=original,
                     **p,
                     one_round_min_bytes=2 * q,
                     **result,
@@ -66,18 +69,15 @@ def produce():
             )
             c = info["channels"]
             lines.append(
-                (
-                    (c not in (4, 8), c, q, path.name),
-                    f"| [{path.name}](../{rel}) | {c} | {info['chunks']} | {q // MIB} | `{b}` | {p['rounds_per_chunk']} | {grid} |",
-                )
+                f"| [{path.name}](../{rel}) | {original} | {c} | {info['chunks']} | {q // MIB} | `{b}` | {p['rounds_per_chunk']} | {grid} |"
             )
         md += [
             "",
             "## " + name.replace("x", "×").replace("-", " ").upper(),
             "",
-            "| XML | channel | K | Q (MiB) | 起测字节 | 起测轮数 | 候选 MiB → 轮数 |",
-            "|---|---:|---:|---:|---:|---:|---|",
-            *[line for _, line in sorted(lines)],
+            "| XML | 原文件名 | channel | K | Q (MiB) | 起测字节 | 起测轮数 | 候选 MiB → 轮数 |",
+            "|---|---|---:|---:|---:|---:|---:|---|",
+            *lines,
         ]
         print(name, len(lines), "XML checked")
     text = io.StringIO()

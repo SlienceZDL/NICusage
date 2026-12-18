@@ -36,6 +36,7 @@ def publish(root, nodes, records):
                     op=op,
                     algorithm=method,
                     key=r["key"],
+                    file=r["file"],
                     xml_sha256=r["xml_sha256"],
                     NCCL_BUFFSIZE=r["NCCL_BUFFSIZE"],
                     channels=r["channels"],

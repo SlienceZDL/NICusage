@@ -15,7 +15,7 @@ import analyze
 import rank as worker
 from buffers import configure, schedule
 from protocol import BIN, HOSTS, MIB, OPS, S, sha, write, xml_info
-from run import Controller, event_plan, plan_ops, select, smoke_plan
+from run import Controller, catalog, event_plan, plan_ops, select, smoke_plan
 
 
 def fixture(file, nodes, op, xml=True, sampled=True, repeat=1):
@@ -159,7 +159,7 @@ class Pipeline(unittest.TestCase):
         sys.path.insert(0, str(BASE / "synthesis"))
         from generate import recipe
 
-        xml = BASE / "xml/2x8/ag/rail-s1-c1.xml"
+        xml = BASE / catalog(2, "ag")["candidates"]["rail-s1-c1"]["xml"]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "invalid.xml"
             for c in (3, 5, 6, 7):
@@ -172,10 +172,10 @@ class Pipeline(unittest.TestCase):
     def test_multichannel_plan(self):
         config = {"2x8": {}}
         for op, s in (("ag", 2), ("ar", 16)):
-            path = BASE / "xml" / "2x8" / op
+            cases = catalog(2, op)["candidates"]
             config["2x8"][op] = {
-                "TE-CCL": str(path / f"rail-s{s}-c1.xml"),
-                "SyCCL": str(path / f"rail-s{s}-c2.xml"),
+                "TE-CCL": str(BASE / cases[f"rail-s{s}-c1"]["xml"]),
+                "SyCCL": str(BASE / cases[f"rail-s{s}-c2"]["xml"]),
                 "VeriCCL": "4+8",
             }
         ops = plan_ops(2, config)
@@ -193,11 +193,39 @@ class Pipeline(unittest.TestCase):
                 {v["channels"] for k, v in ops[op].items() if k.startswith(("rail-", "tree-"))}, {4, 8}
             )
 
+    def test_numbered_xml(self):
+        sys.path.insert(0, str(BASE / "synthesis"))
+        from generate import export_stem
+
+        for nodes in HOSTS:
+            for op, count in (("ag", 14), ("ar", 22)):
+                cases = catalog(nodes, op)["candidates"]
+                names = {Path(v["xml"]).name for v in cases.values()}
+                self.assertEqual(names, {f"vericcl-{op}-{nodes}x8-{i}.xml" for i in range(1, count + 1)})
+                for key, item in cases.items():
+                    _, s, c = key.split("-")
+                    self.assertEqual(
+                        export_stem(nodes, op, int(s[1:]), int(c[1:]), item["sha256"]), Path(item["xml"]).stem
+                    )
+        inputs = {"2x8": {}}
+        for op, s in (("ag", 2), ("ar", 16)):
+            cases = catalog(2, op)["candidates"]
+            inputs["2x8"][op] = {
+                "TE-CCL": str(BASE / cases[f"rail-s{s}-c1"]["xml"]),
+                "SyCCL": str(BASE / cases[f"rail-s{s}-c2"]["xml"]),
+                "VeriCCL": f"vericcl-{op}-2x8-1.xml",
+            }
+        inputs["2x8"]["ar"]["VeriCCL-F2"] = "historical"
+        ops = plan_ops(2, inputs)
+        self.assertEqual(ops["ag"]["rail-s16-c4"]["file"], "vericcl-ag-2x8-1.xml")
+        self.assertEqual(ops["ar"]["rail-s128-c4"]["file"], "vericcl-ar-2x8-1.xml")
+        self.assertEqual(ops["ar"]["VeriCCL-F2"]["file"], "vericcl-ar-2x8-23.xml")
+
     def test_semantic_audit(self):
         sys.path.insert(0, str(BASE / "synthesis"))
         from check_rounds import audit
 
-        path = BASE / "xml/2x8/ag/rail-s1-c1.xml"
+        path = BASE / catalog(2, "ag")["candidates"]["rail-s1-c1"]["xml"]
         entry = configure(xml_info(path, 2, "ag"))
         self.assertEqual(audit(path, entry, "ag")["cross_bytes_per_channel"], S)
         with tempfile.TemporaryDirectory() as tmp:
@@ -272,7 +300,7 @@ class Pipeline(unittest.TestCase):
                 binary.assert_called_once()
 
     def test_paths_and_ranks(self):
-        xml = BASE / "xml/2x8/ag/rail-s1-c1.xml"
+        xml = BASE / catalog(2, "ag")["candidates"]["rail-s1-c1"]["xml"]
         self.assertEqual(xml_info(xml, 2, "ag")["payload"], S)
         for n, op in [(2, "ar"), (4, "ag")]:
             with self.assertRaises(ValueError):
@@ -285,7 +313,9 @@ class Pipeline(unittest.TestCase):
             c.mfile = xml
             for phase in ["measure", "smoke", "control", "tune"]:
                 for key in ["NCCL", "TE-CCL"]:
-                    cmd, env, e = c.launch((phase, 1, "ag", key, key, 8 * MIB), "foo")
+                    cmd, env, e = c.launch(
+                        (phase, 1, "ag", key, key, 8 * MIB), "foo", {"file": "ag-TE-CCL.xml"}
+                    )
                     self.assertEqual(e["NCCL_BUFFSIZE"], str(8 * MIB))
                     self.assertEqual(e["NIC_SAMPLE"], "1" if phase in ("measure", "smoke") else "0")
                     self.assertNotIn("mlx5_bond_0", e["NCCL_IB_HCA"])

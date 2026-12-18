@@ -42,8 +42,6 @@ if __name__ == "__main__":
             raise RuntimeError("do not disable assertions")
         for family, params, item in jobs:
             root = a.execute.resolve() / family / "source"
-            run(root, *params)
-            n, op, s, c = params
-            xml = root.parent / "candidates" / f"{n}x8" / op / f"s{s}-c{c}.xml"
+            xml = run(root, *params)
             ident = hashlib.sha256(xml.read_bytes()).hexdigest()
             print("Match" if ident == item["sha256"] else "Different XML, revalidate before use", xml)

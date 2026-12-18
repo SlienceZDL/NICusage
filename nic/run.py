@@ -22,6 +22,7 @@ from protocol import (
     BIN,
     CUDA,
     F2,
+    F2_XML,
     HCA,
     HOSTS,
     LIB,
@@ -82,8 +83,8 @@ def validate():
                 seen.add(got["sha256"])
             first = min(cases, key=lambda k: (cases[k]["predicted_us"], k))
             require(first == index["model_first"], "index order")
-            print(f"{n}x8 {op} | {len(cases)} XML | model {first}")
-    xml_info(SRC / "xml/historical-F2-2x8-ar.xml", 2, "ar")
+            print(f"{n}x8 {op} | {len(cases)} XML | model {first}", cases[first]["xml"])
+    xml_info(SRC / F2_XML, 2, "ar")
 
 
 def plan_ops(nodes, config):
@@ -103,12 +104,20 @@ def plan_ops(nodes, config):
             require(
                 all(e.get("sha256") != info["sha256"] for e in entries.values()), f"duplicate input {path}"
             )
-            entries[key] = dict(file=f"{op}-{key}.xml", src=str(path), **info)
+            filename = path.name if expected or path == SRC / F2_XML else f"{op}-{key}.xml"
+            entries[key] = dict(file=filename, src=str(path), **info)
 
         for alg in METHODS[1:3]:
             add(alg, raw[alg])
         index = catalog(nodes, op)
         chosen = raw["VeriCCL"]
+        aliases = {
+            alias: k
+            for k, item in index["candidates"].items()
+            for p in [Path(item["xml"])]
+            for alias in (p.name, p.stem, str(p), str(SRC / p))
+        }
+        chosen = aliases.get(chosen, chosen)
         if chosen in ("auto", "4+8"):
             keys = sorted(
                 k for k, v in index["candidates"].items() if chosen == "auto" or v["channels"] in (4, 8)
@@ -124,9 +133,9 @@ def plan_ops(nodes, config):
         if raw.get(F2):
             require(op == "ar", "F2 is AR only")
             path = raw[F2]
-            if path == "historical":
+            if path in ("historical", F2_XML, Path(F2_XML).name, str(SRC / F2_XML)):
                 require(nodes == 2, "historical F2 requires 16 ranks")
-                path = SRC / "xml/historical-F2-2x8-ar.xml"
+                path = SRC / F2_XML
             add(F2, path)
         result[op] = {k: configure(v, policy) for k, v in entries.items()}
     return result
@@ -198,6 +207,7 @@ def select(ops, records):
                 op=op,
                 method=algorithm(key),
                 key=key,
+                file=entry.get("file", ""),
                 **schedule(entry, buff),
                 median=statistics.median(vals),
                 minimum=min(vals),
@@ -397,7 +407,7 @@ mv files {self.payload}''',
                     require(sha(self.payload / entry["file"]) == entry["sha256"], "local payload XML changed")
         return m
 
-    def launch(self, event, run):
+    def launch(self, event, run, entry):
         part, _, op, _, key, buff = event
         env = {
             k: v
@@ -428,7 +438,7 @@ mv files {self.payload}''',
             "NCCL_IB_DISABLE",
         ]
         if key != "NCCL":
-            env["MSCCL_XML_FILES"] = str(self.payload / f"{op}-{key}.xml")
+            env["MSCCL_XML_FILES"] = str(self.payload / entry["file"])
             exports.append("MSCCL_XML_FILES")
         cmd = [
             str(MPI / "bin/mpirun"),
@@ -487,7 +497,7 @@ mv files {self.payload}''',
         before = self.probes()
         write(dest / "before.json", before)
         require(all(r["lib_sha"] == m["lib_sha"] for r in before.values()), "library changed")
-        cmd, env, exported = self.launch(event, run)
+        cmd, env, exported = self.launch(event, run, entry)
         write(dest / "launch.json", dict(argv=cmd, export=exported))
         with (dest / "stdout.txt").open("x") as out, (dest / "stderr.txt").open("x") as err:
             proc = sp.run(cmd, env=env, stdout=out, stderr=err)
@@ -505,6 +515,7 @@ mv files {self.payload}''',
             run=run,
             manifest=sha(self.mfile),
             raw_sha256=sha(dest / "stdout.txt"),
+            file=entry.get("file", ""),
             xml_sha256=entry.get("sha256", ""),
             **schedule(entry, buff),
             **stats,
@@ -527,6 +538,7 @@ mv files {self.payload}''',
         require(
             data["manifest"] == sha(self.mfile)
             and data["raw_sha256"] == sha(root / data["run"] / "stdout.txt")
+            and data["file"] == entry.get("file", "")
             and data["xml_sha256"] == entry.get("sha256", "")
             and buff in entry["buffers"]
             and all(data[k] == v for k, v in schedule(entry, buff).items()),

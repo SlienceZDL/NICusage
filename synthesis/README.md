@@ -8,14 +8,14 @@
 
 | 任务 | 4 channel 试跑 XML | 8 channel 试跑 XML | 两份 XML 共用的起测字节 | 全网跨机发送载荷 |
 |---|---|---|---:|---:|
-| 2×8 AG | [rail-s16-c4](../xml/2x8/ag/rail-s16-c4.xml) | [rail-s16-c8](../xml/2x8/ag/rail-s16-c8.xml) | 16777216 | 2 GiB |
-| 2×8 AR | [tree-s128-c4](../xml/2x8/ar/tree-s128-c4.xml) | [tree-s128-c8](../xml/2x8/ar/tree-s128-c8.xml) | 33554432 | 4 GiB |
-| 4×8 AG | [rail-s16-c4](../xml/4x8/ag/rail-s16-c4.xml) | [rail-s16-c8](../xml/4x8/ag/rail-s16-c8.xml) | 8388608 | 6 GiB |
-| 4×8 AR | [tree-s128-c4](../xml/4x8/ar/tree-s128-c4.xml) | [tree-s128-c8](../xml/4x8/ar/tree-s128-c8.xml) | 33554432 | 12 GiB |
+| 2×8 AG | [vericcl-ag-2x8-1.xml](../xml/2x8/ag/vericcl-ag-2x8-1.xml) | [vericcl-ag-2x8-4.xml](../xml/2x8/ag/vericcl-ag-2x8-4.xml) | 16777216 | 2 GiB |
+| 2×8 AR | [vericcl-ar-2x8-2.xml](../xml/2x8/ar/vericcl-ar-2x8-2.xml) | [vericcl-ar-2x8-7.xml](../xml/2x8/ar/vericcl-ar-2x8-7.xml) | 33554432 | 4 GiB |
+| 4×8 AG | [vericcl-ag-4x8-1.xml](../xml/4x8/ag/vericcl-ag-4x8-1.xml) | [vericcl-ag-4x8-4.xml](../xml/4x8/ag/vericcl-ag-4x8-4.xml) | 8388608 | 6 GiB |
+| 4×8 AR | [vericcl-ar-4x8-2.xml](../xml/4x8/ar/vericcl-ar-4x8-2.xml) | [vericcl-ar-4x8-7.xml](../xml/4x8/ar/vericcl-ar-4x8-7.xml) | 33554432 | 12 GiB |
 
-[索引](../xml/index.json)中的 `model_first` 保留整个枚举集合内预测耗时最短的候选名。按上表顺序依次为 `rail-s16-c1`、`tree-s128-c2`、`rail-s16-c2`、`tree-s128-c4`，对应 11.031、27.046、16.448、38.046 ms。4×8 AG 的 `rail-s8-c1` 与 `rail-s16-c2` 同分。`predicted_us` 以微秒计，`payload` 和 `scratch_bytes` 以字节计。这些预测使用统一的 16 MiB 合成输入。设备测试将逐份调优，避免用模型提前淘汰多通道方案。
+[索引](../xml/index.json)中的 `model_first` 保留整个枚举集合内预测耗时最短的候选标识。`xml` 字段给出编号后的相对路径，见[新旧文件名对照表](../docs/xml-table.md)。按上表顺序依次为 `rail-s16-c1`、`tree-s128-c2`、`rail-s16-c2`、`tree-s128-c4`，对应 11.031、27.046、16.448、38.046 ms。4×8 AG 的 `rail-s8-c1` 与 `rail-s16-c2` 同分。`predicted_us` 以微秒计，`payload` 和 `scratch_bytes` 以字节计。这些预测使用统一的 16 MiB 合成输入。设备测试将逐份调优，避免用模型提前淘汰多通道方案。
 
-[历史 F2](../xml/historical-F2-2x8-ar.xml) 是旧双机 AR 的额外对照。它独立选择缓冲区，排除在 72 份新候选的排名之外。
+[历史 F2](../xml/vericcl-ar-2x8-23.xml) 是旧双机 AR 的额外对照。它独立选择缓冲区，排除在 72 份新候选的排名之外。
 
 ## 2　输入、搜索和修复
 
@@ -32,7 +32,7 @@
 
 **算法族**。`rail` 采用 VeriCCL 的分层对称调度，跨节点 AR 使用递归倍增。`tree` 保留节点内归约和广播，将跨机阶段改为按分块轮换根节点的二项树归约、反向分发。对于四机 AR，每个分块在树的两个方向合计发送 6 次，递归倍增则由 4 个节点各发送两轮，共 8 次。两者在通信量、依赖深度、活跃网卡和并发方面存在取舍，需在相同条件下比较。
 
-**枚举参数**。文件名中的 `s` 是每个 rank 的原始输入被划分的片数，`c` 是通道数。AG 每个 rank 输入 `2 GiB / (节点数 × 8)`，AR 输入 2 GiB。`nchunksperloop` 对 AG 是 `N × s`，对 AR 是 `s`。例如 2×8 AG 的 `s16` 将 128 MiB 输入分为 16 个 8 MiB 切片。XML 的范围是 `[2147483648, 2147483649)`，限定本次消息大小。运行时 Simple 协议还会细分传输。
+**枚举参数**。原候选标识中的 `s` 是每个 rank 的原始输入被划分的片数，`c` 是通道数。AG 每个 rank 输入 `2 GiB / (节点数 × 8)`，AR 输入 2 GiB。`nchunksperloop` 对 AG 是 `N × s`，对 AR 是 `s`。例如 2×8 AG 的 `s16` 将 128 MiB 输入分为 16 个 8 MiB 切片。XML 的范围是 `[2147483648, 2147483649)`，限定本次消息大小。运行时 Simple 协议还会细分传输。
 
 | 方法 | 片数 s → 枚举的通道 c | 每种规模的数量 |
 |---|---|---:|
@@ -101,7 +101,7 @@ python3 synthesis/generate.py "$WORK/rail/source" --nodes 2 --case ag 16 8
 python3 synthesis/generate.py "$WORK/tree/source" --nodes 4 --case ar 128 4
 ```
 
-`$WORK/<族>/source/examples/nic/input/` 保存输入与命令日志，`output/` 保存模型、sidecar、事件和验证结果。`$WORK/<族>/candidates/<规模>/<算子>/` 保存 XML 和摘要。合成程序拒绝覆盖已有 case。求解器、依赖或预算引起的 XML 哈希差异应作为新候选重新核验。
+`$WORK/<族>/source/examples/nic/input/` 保存输入与命令日志，`output/` 保存模型、sidecar、事件和验证结果。`$WORK/<族>/candidates/<规模>/<算子>/` 保存 XML 和摘要。与索引中同组文件哈希一致的结果使用对应编号，其他结果保留切片数和通道数命名，便于另行核验。合成程序拒绝覆盖已有 case。求解器、依赖或预算引起的 XML 哈希差异应作为新候选重新核验。
 
 ## 5　独立的 MSCCL 解析检查
 

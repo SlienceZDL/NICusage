@@ -97,14 +97,16 @@ cp -n inputs.example.json inputs.json
 vi inputs.json
 ```
 
-将 [inputs.example.json](inputs.example.json) 中 8 个 `/REPLACE/...` 分别改成 **gpu3 容器内可读的绝对路径**。双机可以先填 `2x8` 的 4 个路径，四机部署前再填 `4x8`。输入应是可信的、为当前 rank 顺序设计的 MSCCL v0.7.4 XML。每个算子中各算法文件须能区分。脚本保留原文件，在新的工作目录内复制并改成固定文件名。
+将 [inputs.example.json](inputs.example.json) 中 8 个 `/REPLACE/...` 分别改成 **gpu3 容器内可读的绝对路径**。双机可以先填 `2x8` 的 4 个路径，四机部署前再填 `4x8`。输入应是可信的、为当前 rank 顺序设计的 MSCCL v0.7.4 XML。每个算子中各算法文件须能区分。脚本保留原文件。随仓库提供的 VeriCCL XML 在部署时沿用编号文件名，外部文件复制到工作目录并使用固定名称。
+
+文件名按 `vericcl-算子-规模-编号.xml` 组织，如 [vericcl-ag-2x8-1.xml](xml/2x8/ag/vericcl-ag-2x8-1.xml)。四组从 1 分别编号，沿用原参数表顺序。两种规模的 AG 各为 1–14，AR 各为 1–22。双机 AR 另有 [23 号历史 F2](xml/vericcl-ar-2x8-23.xml)，只作可选对照。编号仅用于标识文件，通道数、原文件名和缓冲区见[逐文件对照表](docs/xml-table.md)。
 
 | 字段 | 配置和用途 |
 |---|---|
 | 顶层字段 `buffer_policy` | 默认 `"auto"` 为每份 XML 和 Ring 分别调优。`"fixed16"` 统一用 16 MiB 以复现原来的缓冲区条件。`"start"` 只测试每份文件的起测值，适合缩短初筛 |
 | NCCL | 无需填写。mpirun 显式传 `-x NCCL_ALGO=RING`，不加载 XML |
 | TE-CCL、SyCCL | 各填该规模、算子对应的 XML 绝对路径 |
-| VeriCCL | 保留 `"auto"`，按实测选择。若只比较 4 和 8 个 channel，将该项改成 `"4+8"`。若填 [index.json](xml/index.json) 中的候选名或某个 XML 绝对路径，就只评估这一份，无法比较候选排名 |
+| VeriCCL | 保留 `"auto"`，按实测选择。若只比较 4 和 8 个 channel，将该项改成 `"4+8"`。也可直接填对应的文件名（如双机 AG 的 `"vericcl-ag-2x8-1.xml"`）、[索引](xml/index.json) 中的原候选标识或 XML 绝对路径，只评估这一份 |
 | VeriCCL-F2 | AR 默认 `null`。双机可填 `"historical"`，用参考实验的 16-rank F2 文件重新实测。四机只有在另有相符的 32-rank F2 XML 时才填绝对路径。启用后同时输出五行 `AR-NIC.pdf` 和四行 `AR-NIC-4.pdf` |
 
 ```bash
@@ -164,7 +166,7 @@ done
 | 路径，相对 `$base/2x8` 或 `$base/4x8` | 要核对的内容 |
 |---|---|
 | `buffer-plan.csv`、`best-by-xml.csv`、`best-by-channel.csv` | 逐档配置、每份 XML 的实测首选缓冲区、VeriCCL 各通道数的最佳配置。`NCCL_BUFFSIZE` 以字节计 |
-| `payload/manifest.json`、`selection.json`、`tuning.csv` | 输入、程序、库的哈希、实际胜者和全部调优分数。胜出 XML 位于 `payload/ag-候选名.xml` 或 `payload/ar-候选名.xml` |
+| `payload/manifest.json`、`selection.json`、`tuning.csv` | 输入、程序、库的哈希、实际胜者和全部调优分数。用 `selection.json` 中的 `file` 列定位 `payload/` 下的胜出 XML，`key` 保留原候选标识 |
 | `figures/AG-NIC.pdf`、`figures/AR-NIC.pdf` | 每个算法一行，横轴从该次正式调用开始。图按真实持续时间绘制 |
 | `figures/summary.csv` | 默认 8 个数据行。核对 XML、通道数、`NCCL_BUFFSIZE` 和轮数。各列的中位数独立计算。`representative` 指实际绘制的那次调用，`plotted_AlgBW_GBps` 与 `plotted_ms` 对应该次 |
 | `figures/{ag,ar}-measure.csv`、`figures/{ag,ar}-control.csv` | 各算法 5 次采样和 1 次无采样对照。检查计数范围、异常窗口和采样扰动 |

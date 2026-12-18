@@ -13,6 +13,7 @@ BUFFER_GRID = tuple(m * MIB for m in (4, 8, 16, 32, 64))
 OPS = {"ag": "allgather", "ar": "allreduce"}
 METHODS = ["NCCL", "TE-CCL", "SyCCL", "VeriCCL"]
 F2 = "VeriCCL-F2"
+F2_XML = "xml/vericcl-ar-2x8-23.xml"
 HOSTS = {2: ["gpu1", "gpu2"], 4: ["gpu3", "gpu2", "gpu1", "gpu0"]}
 MPI = Path("/usr/local/mpi")
 CUDA = Path("/usr/local/cuda-12.4")

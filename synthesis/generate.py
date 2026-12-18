@@ -205,6 +205,17 @@ def adapt(root, tree=False):
         (root / "examples/nic" / name).mkdir(parents=True, exist_ok=True)
 
 
+def export_stem(nodes, op, slices, channels, digest):
+    # Only identical regenerations inherit a published number, including single-case reruns.
+    index = Path(__file__).resolve().parents[1] / "xml/index.json"
+    if index.is_file():
+        group = json.loads(index.read_text()).get(f"{nodes}x8-{op}", {})
+        for item in group.get("candidates", {}).values():
+            if item["sha256"] == digest:
+                return Path(item["xml"]).stem
+    return f"s{slices}-c{channels}"
+
+
 def run(root, nodes, op, slices, channels):
     name = f"{nodes}x8-{op}-s{slices}-c{channels}"
     config = recipe(nodes, op, slices, channels)
@@ -264,7 +275,7 @@ def run(root, nodes, op, slices, channels):
     assert read(v / "run-summary.json")["contract_met"]
     dest = root.parent / "candidates" / f"{nodes}x8" / op
     dest.mkdir(parents=True, exist_ok=True)
-    stem = dest / f"s{slices}-c{channels}"
+    stem = dest / export_stem(nodes, op, slices, channels, sha(xml))
     stem.with_suffix(".xml").write_bytes(xml.read_bytes())
     record = dict(
         name=name,
@@ -278,6 +289,7 @@ def run(root, nodes, op, slices, channels):
     )
     stem.with_suffix(".json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
     print(name, record["predicted_us"], record["rounds"], record["stop"], record["sha256"], flush=True)
+    return stem.with_suffix(".xml")
 
 
 if __name__ == "__main__":

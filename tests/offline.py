@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nic"))
 import run
 from buffers import configure
 from plot import load
-from protocol import BIN, F2, HOSTS, METHODS, OPS, S, read, require, sha, write
+from protocol import BIN, F2, F2_XML, HOSTS, METHODS, OPS, S, read, require, sha, write
 from test_pipeline import BASE, fixture
 
 
@@ -35,11 +35,12 @@ def mock_deployment(root, nodes):
         if nodes == 2 and op == "ar":
             keys.append(F2)
         for key in keys:
-            path = ctrl.payload / f"{op}-{key}.xml"
-            path.write_text("inert fixture " + key)
             item = run.catalog(nodes, op)["candidates"].get(
                 key, dict(chunks=64 if key == F2 else 32, channels=2)
             )
+            name = F2_XML if key == F2 else item.get("xml", f"{op}-{key}.xml")
+            path = ctrl.payload / Path(name).name
+            path.write_text("inert fixture " + key)
             group[key] = configure(
                 dict(
                     file=path.name,
@@ -76,6 +77,9 @@ def exercise(root, nodes):
             "NCCL_BUFFSIZE" in argv and ident.rsplit("-", 2)[-2] == "b" + env["NCCL_BUFFSIZE"],
             "buffer export",
         )
+        if key != "NCCL":
+            filename = read(ctrl.mfile)["ops"][op][key]["file"]
+            require(Path(env["MSCCL_XML_FILES"]) == ctrl.payload / filename, "staged XML name")
         repeat = int(ident.split("-")[1])
         fixture(Path(stdout.name), nodes, op, key != "NCCL", env["NIC_SAMPLE"] == "1", repeat)
         calls.append(ident)
