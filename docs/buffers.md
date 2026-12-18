@@ -2,14 +2,14 @@
 
 [逐份 XML 对照表](xml-table.md) · [CSV](../xml/buffers.csv) · [返回实验步骤](../README.md)
 
-**先用下表试跑，再按实测选择**。设置变量的准确拼写是 `NCCL_BUFFSIZE`，单位为字节。仓库内的全部 XML 都能按此表查到。[逐文件对照表](xml-table.md)中，原文件名的 `s` 表示输入片数，`c` 表示通道数。新文件名的最后一个数字为组内编号。表中的设置适用于该行已有的所有 `c` 及算法族。外部 TE-CCL 和 SyCCL 文件从 XML 头读取 `nchunksperloop`，再按 K 列查表。
+**先用下表试跑，再按实测选择**。设置变量的准确拼写是 `NCCL_BUFFSIZE`，单位为字节。仓库内的全部 XML 都能按此表查到。[逐文件对照表](xml-table.md)中，VeriCCL 原文件名的 `s` 表示输入片数，`c` 表示通道数。VeriCCL 新文件名的最后一个数字为组内编号，四机 TE-CCL 的 i2、i4 表示实例数。表中的设置适用于该行已有的所有 `c` 及算法族。外部 TE-CCL 和 SyCCL 文件从 XML 头读取 `nchunksperloop`，再按 K 列查表。
 
 | K | 单个 chunk 大小 Q | 2×8 AG | 4×8 AG | 两种规模的 AR | 起测 NCCL_BUFFSIZE | 起测轮数 | 固定 16 MiB 时的轮数 |
 |---:|---:|---|---|---|---:|---:|---:|
 | 512 | 4 MiB | — | s16 | — | `8388608` | 1 | 1 |
 | 256 | 8 MiB | s16 | s8 | — | `16777216` | 1 | 1 |
-| 128 | 16 MiB | s8 | s4 | s128 | `33554432` | 1 | 2 |
-| 64 | 32 MiB | s4 | s2 | s64、历史 F2 | `67108864` | 1 | 4 |
+| 128 | 16 MiB | s8 | s4、TE-CCL i4 | s128、四机 TE-CCL i4 | `33554432` | 1 | 2 |
+| 64 | 32 MiB | s4 | s2、TE-CCL i2 | s64、历史 F2、四机 TE-CCL i2 | `67108864` | 1 | 4 |
 | 32 | 64 MiB | s2 | s1 | s32 | `67108864` | 2 | 8 |
 | 16 | 128 MiB | s1 | — | s16 | `67108864` | 4 | 16 |
 | 8 | 256 MiB | — | — | s8 | `67108864` | 8 | 32 |
@@ -22,7 +22,7 @@
 
 ## 2　如何计算每轮传输量
 
-本实验固定 2 GiB、FP32、in-place、Simple。记 `S = 2147483648` 字节，`N` 为 rank 数，`K = nchunksperloop`，`B = NCCL_BUFFSIZE`。AllGather 的 S 是拼接后的输出，AllReduce 的 S 是每 rank 的输入。对本仓库调度，AG 的 `K = N × s`，AR 的 `K = s`。对其他来源 XML 以实际 K 为准。
+本实验固定 2 GiB、FP32、in-place、Simple。记 `S = 2147483648` 字节，`N` 为 rank 数，`K = nchunksperloop`，`B = NCCL_BUFFSIZE`。AllGather 的 S 是拼接后的输出，AllReduce 的 S 是每 rank 的输入。对 VeriCCL 调度，AG 的 `K = N × s`，AR 的 `K = s`。对[四机 TE-CCL](../xml/teccl/4x8/README.md)，AG 和 AR 都是 `K = 32 × instances`。对其他来源 XML 以实际 K 为准。
 
 - 单个逻辑 chunk 的字节数 `Q = S / K`。预检要求 `S / 4` 能被 K 整除，AG 还要求 K 能被 N 整除。
 - 每轮每个 chunk 的容量 `C = B / 2`。一次执行需要 `L = ceil(Q / C)` 轮。第 j 轮从 chunk 内偏移 `j × C` 开始，实际字节数为 `min(C, Q − j × C)`，j 从 0 到 L−1。若 Q 小于 C，容量剩余部分闲置。
@@ -67,10 +67,10 @@ cat "$dir/selection.json"
 
 ## 4　正确性证据与边界
 
-VeriCCL 在合成时统一使用 16 MiB 的 runtime 输入，完成符号检查和独立 `verify`。可在仓库根目录执行 `python3 synthesis/catalog.py`，对随仓库交付的 72 份 XML 和历史 F2 运行下列独立检查。
+VeriCCL 在合成时统一使用 16 MiB 的 runtime 输入，完成符号检查和独立 `verify`。可在仓库根目录执行 `python3 synthesis/catalog.py`，对随仓库交付的 72 份 VeriCCL 候选、历史 F2 和 4 份四机 TE-CCL XML 运行下列独立检查。
 
 1. 按每个线程块的执行顺序、显式等待、同一发送端与接收端及 channel 的 FIFO 建图。检查等待目标确实发布完成标志。加入每条流最多两个未释放传输的有界 FIFO 依赖后，检查图仍然无环。
 2. 对本批 `cnt=1` 的指令按原地地址别名回放数据，区分 scratch 和输入输出。检查读写次序、未初始化读取、AG 输出位置及 AR 每个来源恰好贡献一次。
-3. 对 317 个新候选与缓冲区组合及历史 F2 的 5 档检查主机端和设备端轮数一致、每个 chunk 字节范围无遗漏和重叠、全网字节数守恒。每轮使用相同的指令图和独立的 chunk 内区间，跨轮的线程块顺序与 FIFO 边向后续轮次推进。逐份记录每条逻辑 channel 的全网发送量。
+3. 对 340 个组合（VeriCCL 317 个、历史 F2 5 个、四机 TE-CCL 18 个）检查主机端和设备端轮数一致、每个 chunk 字节范围无遗漏和重叠、全网字节数守恒。每轮使用相同的指令图和独立的 chunk 内区间，跨轮的线程块顺序与 FIFO 边向后续轮次推进。逐份记录每条逻辑 channel 的全网发送量。
 
 这是针对当前指令子集和抽象 FIFO 的离线检查。外部 XML 在 `plan` 时接受结构和尺寸预检。所有设置在目标机还要检查实际算法命中、`#wrong=0`、rank 映射、传输路径及错误计数。硬件调度、内存余量、RoCE 拥塞和测得带宽以目标机为准。改变消息大小、数据类型、协议或 MSCCL 版本需要重新计算并验证。

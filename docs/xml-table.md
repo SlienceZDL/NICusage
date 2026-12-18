@@ -4,8 +4,8 @@
 
 适用于 2 GiB、FP32、in-place、Simple。起测值按字节传给 NCCL_BUFFSIZE，实际选择见目标机的 best-by-xml.csv。
 K 为 nchunksperloop，Q 为每个逻辑 chunk 的 MiB 数。最后一列按缓冲区 MiB → 每个 chunk 的执行轮数列出调优组合。
-每个算子和规模单独从 1 编号。编号沿用原表顺序，原文件名可用于对照合成参数。双机 AR 的 23 号是单独的历史 F2 对照。
-16 MiB 作为统一对照保留。各组优先列出 4、8 channel，其后为 1、2 channel。表中的轮数与求解器修复轮数相互独立。
+VeriCCL 每个算子和规模单独从 1 编号。编号沿用原表顺序，原文件名可用于对照合成参数。双机 AR 的 23 号是单独的历史 F2 对照。
+16 MiB 作为统一对照保留。VeriCCL 优先列出 4、8 channel。[四机 TE-CCL](../xml/teccl/4x8/README.md) 的 i2、i4 直接表示实例数。表中的轮数与求解器修复轮数相互独立。
 
 ## 2×8 AG
 
@@ -104,3 +104,17 @@ K 为 nchunksperloop，Q 为每个逻辑 chunk 的 MiB 数。最后一列按缓�
 | XML | 原文件名 | channel | K | Q (MiB) | 起测字节 | 起测轮数 | 候选 MiB → 轮数 |
 |---|---|---:|---:|---:|---:|---:|---|
 | [vericcl-ar-2x8-23.xml](../xml/vericcl-ar-2x8-23.xml) | historical-F2-2x8-ar.xml | 1 | 64 | 32 | `67108864` | 1 | 4→16, 8→8, 16→4, 32→2, 64→1 |
+
+## 4×8 AG TE-CCL
+
+| XML | 原文件名 | channel | K | Q (MiB) | 起测字节 | 起测轮数 | 候选 MiB → 轮数 |
+|---|---|---:|---:|---:|---:|---:|---|
+| [teccl-ag-4x8-i2.xml](../xml/teccl/4x8/teccl-ag-4x8-i2.xml) | teccl-ag-4x8-i2.xml | 2 | 64 | 32 | `67108864` | 1 | 4→16, 8→8, 16→4, 32→2, 64→1 |
+| [teccl-ag-4x8-i4.xml](../xml/teccl/4x8/teccl-ag-4x8-i4.xml) | teccl-ag-4x8-i4.xml | 4 | 128 | 16 | `33554432` | 1 | 4→8, 8→4, 16→2, 32→1 |
+
+## 4×8 AR TE-CCL
+
+| XML | 原文件名 | channel | K | Q (MiB) | 起测字节 | 起测轮数 | 候选 MiB → 轮数 |
+|---|---|---:|---:|---:|---:|---:|---|
+| [teccl-ar-4x8-i2.xml](../xml/teccl/4x8/teccl-ar-4x8-i2.xml) | teccl-ar-4x8-i2.xml | 2 | 64 | 32 | `67108864` | 1 | 4→16, 8→8, 16→4, 32→2, 64→1 |
+| [teccl-ar-4x8-i4.xml](../xml/teccl/4x8/teccl-ar-4x8-i4.xml) | teccl-ar-4x8-i4.xml | 4 | 128 | 16 | `33554432` | 1 | 4→8, 8→4, 16→2, 32→1 |

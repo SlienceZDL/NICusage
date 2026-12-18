@@ -23,10 +23,19 @@ def produce():
         "",
         "适用于 2 GiB、FP32、in-place、Simple。起测值按字节传给 NCCL_BUFFSIZE，实际选择见目标机的 best-by-xml.csv。",
         "K 为 nchunksperloop，Q 为每个逻辑 chunk 的 MiB 数。最后一列按缓冲区 MiB → 每个 chunk 的执行轮数列出调优组合。",
-        "每个算子和规模单独从 1 编号。编号沿用原表顺序，原文件名可用于对照合成参数。双机 AR 的 23 号是单独的历史 F2 对照。",
-        "16 MiB 作为统一对照保留。各组优先列出 4、8 channel，其后为 1、2 channel。表中的轮数与求解器修复轮数相互独立。",
+        "VeriCCL 每个算子和规模单独从 1 编号。编号沿用原表顺序，原文件名可用于对照合成参数。双机 AR 的 23 号是单独的历史 F2 对照。",
+        "16 MiB 作为统一对照保留。VeriCCL 优先列出 4、8 channel。[四机 TE-CCL](../xml/teccl/4x8/README.md) 的 i2、i4 直接表示实例数。表中的轮数与求解器修复轮数相互独立。",
     ]
-    for name, group in [*index.items(), ("2x8-ar-F2", None)]:
+    teccl = Path("xml/teccl/4x8")
+    extra = {"2x8-ar-F2": [("historical-F2-2x8-ar.xml", dict(xml=F2_XML))]}
+    for op in ("ag", "ar"):
+        files = []
+        for i in (2, 4):
+            filename = f"teccl-{op}-4x8-i{i}.xml"
+            files.append((filename, dict(xml=str(teccl / filename), instances=i)))
+        extra[f"4x8-{op}-TE-CCL"] = files
+    for name in [*index, *extra]:
+        group = index.get(name)
         scale, op = name.split("-")[:2]
         nodes = int(scale[0])
         if group is not None:
@@ -38,7 +47,7 @@ def produce():
             require({ROOT / p for p in paths} == set((ROOT / folder).glob("*.xml")), "unindexed file")
             entries = [by_path[p] for p in paths]
         else:
-            entries = [("historical-F2-2x8-ar.xml", dict(xml=F2_XML))]
+            entries = extra[name]
         lines = []
         for original, item in entries:
             rel = item["xml"]
@@ -47,6 +56,9 @@ def produce():
             require(info["channels"] in CHANNELS, rel)
             if group is not None:
                 require(all(item[k] == v for k, v in info.items()), rel)
+            if "instances" in item:
+                i = item["instances"]
+                require(info["channels"] == i and info["chunks"] == 32 * i, f"{rel} replication")
             entry = configure(info)
             result = audit(path, entry, op)
             b = entry["start_bytes"]
@@ -73,7 +85,7 @@ def produce():
             )
         md += [
             "",
-            "## " + name.replace("x", "×").replace("-", " ").upper(),
+            "## " + name.replace("x", "×").replace("-", " ", 2).upper(),
             "",
             "| XML | 原文件名 | channel | K | Q (MiB) | 起测字节 | 起测轮数 | 候选 MiB → 轮数 |",
             "|---|---|---:|---:|---:|---:|---:|---|",
@@ -85,8 +97,8 @@ def produce():
     writer.writeheader()
     writer.writerows(rows)
     print(
-        len(rows) - 1,
-        "candidates plus F2 |",
+        len(rows),
+        "XML including F2 and TE-CCL |",
         sum(1 + r["grid_MiB_to_rounds"].count(",") for r in rows),
         "buffer settings",
     )

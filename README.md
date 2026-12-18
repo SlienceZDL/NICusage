@@ -85,7 +85,7 @@ python3 -c 'import sys, numpy, matplotlib; print(sys.executable, sys.version, nu
 python3 -m unittest discover -s tests -v
 ```
 
-`verify` 核对四组 XML 的结构、哈希和验证记录，依次应看到 14、22、14、22。`verify`、单元测试、`plan` 都不会连接工作节点。控制器使用当前 `python3`，推荐 3.10 或以上。若当前解释器缺少 Matplotlib 或 NumPy，在已有、获准的 Python 环境中选择包含两者的解释器。节点报告中的版本为 Matplotlib 3.9.3、NumPy 2.1.3。绘图采用无窗口后端，无需 pandas。工作进程只使用 `/usr/bin/python3` 标准库。
+`verify` 核对四组 VeriCCL 候选 XML 的结构、哈希和验证记录，依次应看到 14、22、14、22。`verify`、单元测试、`plan` 都不会连接工作节点。控制器使用当前 `python3`，推荐 3.10 或以上。若当前解释器缺少 Matplotlib 或 NumPy，在已有、获准的 Python 环境中选择包含两者的解释器。节点报告中的版本为 Matplotlib 3.9.3、NumPy 2.1.3。绘图采用无窗口后端，无需 pandas。工作进程只使用 `/usr/bin/python3` 标准库。
 
 若已有获授权使用的 Times New Roman 常规和粗体 TTF，可在绘图前设置 `export NIC_FONT_DIR=/已有的字体目录`。程序优先选用 Times New Roman，再尝试 Liberation Serif 和 DejaVu Serif，并打印实际字体。字体不同会改变字形和字宽。
 
@@ -99,7 +99,9 @@ vi inputs.json
 
 将 [inputs.example.json](inputs.example.json) 中 8 个 `/REPLACE/...` 分别改成 **gpu3 容器内可读的绝对路径**。双机可以先填 `2x8` 的 4 个路径，四机部署前再填 `4x8`。输入应是可信的、为当前 rank 顺序设计的 MSCCL v0.7.4 XML。每个算子中各算法文件须能区分。脚本保留原文件。随仓库提供的 VeriCCL XML 在部署时沿用编号文件名，外部文件复制到工作目录并使用固定名称。
 
-文件名按 `vericcl-算子-规模-编号.xml` 组织，如 [vericcl-ag-2x8-1.xml](xml/2x8/ag/vericcl-ag-2x8-1.xml)。四组从 1 分别编号，沿用原参数表顺序。两种规模的 AG 各为 1–14，AR 各为 1–22。双机 AR 另有 [23 号历史 F2](xml/vericcl-ar-2x8-23.xml)，只作可选对照。编号仅用于标识文件，通道数、原文件名和缓冲区见[逐文件对照表](docs/xml-table.md)。
+**四机 TE-CCL** 可直接使用[仓库内的 4 份 XML](xml/teccl/4x8/README.md)。在仓库根目录执行 `realpath xml/teccl/4x8/*.xml`，把所选 AG、AR 的绝对路径分别填入 `4x8.ag`、`4x8.ar` 的 `TE-CCL` 字段。`i2` 为 2 个 channel，`i4` 为 4 个。`python3 synthesis/catalog.py` 可离线回放这 4 份文件及仓库内全部 VeriCCL XML。
+
+VeriCCL 文件名按 `vericcl-算子-规模-编号.xml` 组织，如 [vericcl-ag-2x8-1.xml](xml/2x8/ag/vericcl-ag-2x8-1.xml)。四组从 1 分别编号，沿用原参数表顺序。两种规模的 AG 各为 1–14，AR 各为 1–22。双机 AR 另有 [23 号历史 F2](xml/vericcl-ar-2x8-23.xml)，只作可选对照。编号仅用于标识文件，通道数、原文件名和缓冲区见[逐文件对照表](docs/xml-table.md)。
 
 | 字段 | 配置和用途 |
 |---|---|

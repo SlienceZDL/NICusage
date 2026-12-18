@@ -67,7 +67,8 @@ RoCE 硬件卸载的流量可能绕过 Linux netdev 字节统计。环境快照�
 | 证据 | 覆盖范围 |
 |---|---|
 | VeriCCL 离线合成、独立 verify、上游 XML 解析 | 72 个候选，共 1,728 个 XML 与 rank 的解析组合。细节见[合成记录](../synthesis/README.md) |
-| 独立回放 | 72 份新 XML 和历史 F2 共 322 个缓冲区组合。检查每个 chunk 的轮次覆盖、跨机通道流量、数据来源、执行次序及有限 FIFO 模型。见[假设与边界](buffers.md) |
+| [四机 TE-CCL](../xml/teccl/4x8/README.md) | AG 和 AR 各两份。msccl-tools 校验及逐流比对通过，MSCCL v0.7.4 解析通过 4 × 32 = 128 个 XML 与 rank 组合。 |
+| 独立回放 | 72 份 VeriCCL 候选、历史 F2 和 4 份四机 TE-CCL 共 340 个缓冲区组合。检查每个 chunk 的轮次覆盖、跨机通道流量、数据来源、执行次序及有限 FIFO 模型。见[假设与边界](buffers.md) |
 | 构建与校时 | 在独立构建机用 CUDA 12.8 和 Open MPI 4.1.8 编译、链接两个 sm_80 程序。在单机 CPU 上以 16 和 32 进程走通校时与结果汇集。目标机 CUDA 12.4、Open MPI 4.1.5 的组合由 `stage` 和 `smoke` 验证 |
 | 参考图回放 | 用旧实验保存的逐窗数据与原端口标签，Times New Roman、Matplotlib 3.11.2，令原图与重绘 PDF 各按 1120 像素宽渲染，两组像素差均为零。此检查覆盖绘图函数和旧版版式 |
 | 模拟数据 | 覆盖 2×8、4×8，AG、AR，Ring、XML，尾窗、缺记录、计数回退、校时、选择、四行与五行作图、终端文本校验和重绘。另以与环境报告匹配的 Matplotlib 3.9.3、NumPy 2.1.3 验证双机和四机绘图。模拟记录不进入实验结果 |
